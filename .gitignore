@@ -1,0 +1,28 @@
+__pycache__/
+.venv/
+.env
+data/*.db
+*.pyc
+
+# Private databases and backups
+*.db
+*.sqlite
+*.sqlite3
+backups/
+DATA - NGOC/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Python temporary files
+__pycache__/
+.venv/
+*.pyc
+
+# Local database migration scripts - do not publish
+migrate_sqlite_to_postgres.py
+migrate_sqlite_to_postgres_backup.py
+migrate_sqlite_to_postgres_before_safe_edit.py
