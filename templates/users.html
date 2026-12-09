@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Quản lý tài khoản{% endblock %}
+{% block page_title %}Quản lý tài khoản{% endblock %}
+
+{% block content %}
+
+<style>
+.account-create-panel,
+.account-list-panel {
+    padding: 22px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+}
+
+.account-list-table {
+    min-width: 1050px;
+}
+
+.account-list-table th {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 13px 10px;
+}
+
+.account-list-table td {
+    padding: 12px 10px;
+    font-size: 14px;
+    vertical-align: middle;
+}
+
+.account-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.account-status.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.account-status.locked {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-width: 260px;
+}
+
+.account-actions .btn {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.account-actions details {
+    position: relative;
+}
+
+.account-action-box {
+    min-width: 245px;
+    padding: 13px;
+    margin-top: 8px;
+    border: 1px solid #dbe3ef;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.account-action-box label {
+    display: block;
+    margin-bottom: 9px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.account-action-box input,
+.account-action-box select {
+    width: 100%;
+    min-height: 38px;
+    margin-top: 5px;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+}
+
+body.theme-dark .account-action-box {
+    background: #172338;
+    border-color: #3a4a62;
+}
+
+body.theme-dark .account-action-box input,
+body.theme-dark .account-action-box select {
+    background: #0d1728;
+    color: #e5eaf3;
+    border-color: #3a4a62;
+}
+
+@media(max-width:760px) {
+    .account-create-panel,
+    .account-list-panel {
+        padding: 14px;
+    }
+}
+</style>
+
+<div class="panel account-create-panel">
+    <h3>Tạo tài khoản mới</h3>
+    <p class="muted">
+        Tài khoản dùng chung dữ liệu trên máy chủ.
+        Mật khẩu được băm trước khi lưu.
+    </p>
+
+    <form method="post" class="form-grid">
+        <label>
+            Tên đăng nhập
+            <input name="username" required minlength="3"
+                   maxlength="80" autocomplete="off"
+                   placeholder="nhanvien01">
+        </label>
+
+        <label>
+            Tên hiển thị
+            <input name="display_name" required maxlength="120"
+                   placeholder="Nguyễn Văn A">
+        </label>
+
+        <label>
+            Mật khẩu tạm thời
+            <input type="password" name="password" required
+                   minlength="10" autocomplete="new-password">
+        </label>
+
+        <label>
+            Vai trò
+            <select name="role">
+                <option value="staff">Nhân viên</option>
+                <option value="admin">Quản trị viên</option>
+            </select>
+        </label>
+
+        <div>
+            <button class="btn primary" type="submit">
+                + Tạo tài khoản
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="panel account-list-panel">
+    <h3>Danh sách tài khoản</h3>
+    <p class="muted">
+        Quản lý thông tin, mật khẩu và trạng thái từng tài khoản.
+    </p>
+
+    <div class="table-wrap">
+        <table class="account-list-table">
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Tên hiển thị</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+            {% for account in accounts %}
+                {% set clean_name = 'Nhân viên' if (account.display_name or '') == 'Nh?n vi?n' else account.display_name %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ account.username }}</strong></td>
+                    <td>{{ clean_name }}</td>
+                    <td>{{ 'Quản trị viên' if account.role == 'admin' else 'Nhân viên' }}</td>
+
+                    <td>
+                        {% if account.active %}
+                            <span class="account-status active">Đang hoạt động</span>
+                        {% else %}
+                            <span class="account-status locked">Đã khóa</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="account-actions">
+
+                            <details>
+                                <summary class="btn secondary">
+                                    Sửa
+                                </summary>
+
+                                <div class="account-action-box">
+                                    <form method="post"
+                                          action="{{ url_for('edit_user', user_id=account.id) }}">
+
+                                        <label>
+                                            Tên hiển thị
+                                            <input name="display_name"
+                                                   value="{{ clean_name }}"
+                                                   required maxlength="120">
+                                        </label>
+
+                                        <label>
+                                            Vai trò
+                                            <select name="role">
+                                                <option value="staff"
+                                                    {% if account.role == 'staff' %}selected{% endif %}>
+                                                    Nhân viên
+                                                </option>
+                                                <option value="admin"
+                                                    {% if account.role == 'admin' %}selected{% endif %}>
+                                                    Quản trị viên
+                                                </option>
+                                            </select>
+                                        </label>
+
+                                        <button class="btn primary" type="submit">
+                                            Lưu thay đổi
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
+
+                            <details>
+                                <summary class="btn secondary">
+                                    Cấp mật khẩu
+                                </summary>
+
+                                <div class="account-action-box">
+                                    <form method="post"
+                                          action="{{ url_for('reset_user_password', user_id=account.id) }}">
+
+                                        <label>
+                                            Mật khẩu mới
+                                            <input type="password"
+                                                   name="new_password"
+                                                   required minlength="10"
+                                                   autocomplete="new-password"
+                                                   placeholder="Ít nhất 10 ký tự">
+                                        </label>
+
+                                        <button class="btn primary" type="submit">
+                                            Cấp mật khẩu mới
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
+
+                            {% if account.id != session.get('user_id') %}
+
+                                <form method="post"
+                                      action="{{ url_for('toggle_user', user_id=account.id) }}"
+                                      onsubmit="return confirm('Bạn có chắc muốn thay đổi trạng thái tài khoản này?')">
+
+                                    {% if account.active %}
+                                        <button class="btn secondary" type="submit">
+                                            Khóa
+                                        </button>
+                                    {% else %}
+                                        <button class="btn primary" type="submit">
+                                            Mở khóa
+                                        </button>
+                                    {% endif %}
+                                </form>
+
+                                <form method="post"
+                                      action="{{ url_for('delete_user', user_id=account.id) }}"
+                                      onsubmit="return confirm('CẢNH BÁO: Bạn có chắc chắn muốn xóa tài khoản {{ account.username }}? Thao tác này không thể hoàn tác.')">
+
+                                    <button class="btn danger" type="submit">
+                                        Xóa
+                                    </button>
+                                </form>
+
+                            {% else %}
+                                <span class="muted">Tài khoản đang đăng nhập</span>
+                            {% endif %}
+
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6" class="empty">
+                        Chưa có tài khoản.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,160 @@
+
+{% extends "base.html" %}
+{% block title %}Báo cáo điểm danh{% endblock %}
+{% block page_title %}Báo cáo điểm danh{% endblock %}
+{% block content %}
+<style>
+.session-report{display:grid;gap:18px}
+.sr-panel{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e1e7ef);border-radius:14px;padding:18px}
+.sr-filter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end}
+.sr-field{display:grid;gap:7px;min-width:0}
+.sr-field label{font-size:12px;font-weight:700;color:var(--text-secondary,#52627a)}
+.sr-field input,.sr-field select{height:42px;width:100%;min-width:0;border:1px solid var(--border-color,#ccd5e2);border-radius:9px;padding:0 10px;background:var(--input-bg,#fff);color:var(--text-primary,#17243b)}
+.sr-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sr-actions .btn{height:42px}
+.sr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sr-kpi{background:var(--card-bg,#fff);border:1px solid var(--border-color,#e1e7ef);border-radius:13px;padding:15px}
+.sr-kpi small{font-size:12px;font-weight:700;color:var(--text-secondary,#718096)}
+.sr-kpi strong{display:block;font-size:27px;margin-top:7px;color:var(--text-primary,#17243b)}
+.sr-kpi.green strong{color:#07834c}.sr-kpi.orange strong{color:#d15b00}.sr-kpi.blue strong{color:#245fe8}.sr-kpi.purple strong{color:#7651c9}
+.sr-heading{font-size:15px;font-weight:800;margin:0 0 5px;color:var(--text-primary,#17243b)}
+.sr-sub{font-size:12px;color:var(--text-secondary,#718096);margin:0 0 14px}
+.sr-table-wrap{overflow-x:auto}
+.sr-table{width:100%;border-collapse:collapse;min-width:850px}
+.sr-table th{background:var(--table-head-bg,#edf3ff);color:var(--text-primary,#243b63);font-size:12px;padding:12px;text-align:left;white-space:nowrap}
+.sr-table td{border-bottom:1px solid var(--border-color,#e7edf5);padding:11px 12px;font-size:13px;color:var(--text-primary,#23334e);white-space:nowrap}
+.sr-table tr:last-child td{border-bottom:0}
+.sr-number{text-align:center;font-weight:800}
+.sr-empty{text-align:center!important;padding:28px!important;color:var(--text-secondary,#8793a6)!important}
+.sr-status{font-weight:750}
+.sr-status.present{color:#07834c}.sr-status.late{color:#b77900}.sr-status.absent{color:#d15b00}.sr-status.none{color:#718096}
+.sr-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sr-tabs a{padding:8px 13px;border:1px solid var(--border-color,#d5dfed);border-radius:8px;text-decoration:none;color:var(--text-primary,#42516b);font-weight:700;font-size:12px}
+.sr-tabs a.active{background:#245fe8;color:#fff;border-color:#245fe8}
+@media(max-width:850px){.sr-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.sr-filter{grid-template-columns:1fr}.sr-kpis{gap:8px}.sr-kpi{padding:12px}.sr-kpi strong{font-size:23px}}
+@media print{.sidebar,.topbar,.sr-filter-panel,.sr-actions,footer{display:none!important}.main-area{margin:0!important}.page-content{padding:0!important}.sr-panel,.sr-kpi{break-inside:avoid;box-shadow:none}.sr-table{min-width:0}.sr-table th,.sr-table td{font-size:9px;padding:6px}}
+</style>
+
+<section class="session-report">
+  <div class="sr-panel sr-filter-panel">
+    <h3 class="sr-heading">Bộ lọc báo cáo</h3>
+    <p class="sr-sub">Chọn khoảng thời gian, lớp học và nhân viên để xem kết quả.</p>
+    <form method="get">
+      <div class="sr-filter">
+        <div class="sr-field">
+          <label for="start_date">Từ ngày</label>
+          <input id="start_date" type="date" name="start_date" value="{{ start_date.isoformat() }}" required>
+        </div>
+        <div class="sr-field">
+          <label for="end_date">Đến ngày</label>
+          <input id="end_date" type="date" name="end_date" value="{{ end_date.isoformat() }}" required>
+        </div>
+        <div class="sr-field">
+          <label for="class_id">Lớp học</label>
+          <select id="class_id" name="class_id">
+            <option value="">Tất cả lớp</option>
+            {% for cid, cname in class_options %}
+              <option value="{{ cid }}" {% if class_id == cid %}selected{% endif %}>{{ cname }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sr-field">
+          <label for="actor">Nhân viên chỉnh sửa</label>
+          <select id="actor" name="actor">
+            <option value="">Tất cả nhân viên</option>
+            {% for name in actor_options %}
+              <option value="{{ name }}" {% if actor == name %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sr-actions">
+          <button class="btn btn-primary" type="submit">Xem báo cáo</button>
+          <a class="btn btn-secondary" href="{{ url_for('session_attendance_reports_export', start_date=start_date.isoformat(), end_date=end_date.isoformat(), class_id=class_id or '', actor=actor) }}">Xuất Excel</a>
+          <button class="btn btn-secondary" type="button" onclick="window.print()">In / Lưu PDF</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="sr-kpis">
+    <div class="sr-kpi blue"><small>TỔNG LƯỢT HỌC SINH</small><strong>{{ counts.total }}</strong></div>
+    <div class="sr-kpi green"><small>CÓ MẶT</small><strong>{{ counts.present }}</strong></div>
+    <div class="sr-kpi orange"><small>ĐI TRỄ</small><strong>{{ counts.late }}</strong></div>
+    <div class="sr-kpi purple"><small>VẮNG CÓ PHÉP</small><strong>{{ counts.excused }}</strong></div>
+    <div class="sr-kpi orange"><small>VẮNG KHÔNG PHÉP</small><strong>{{ counts.unexcused }}</strong></div>
+    <div class="sr-kpi"><small>CHƯA ĐIỂM DANH</small><strong>{{ counts.unrecorded }}</strong></div>
+    <div class="sr-kpi"><small>ĐÃ GHI NHẬN</small><strong>{{ recorded }}</strong></div>
+    <div class="sr-kpi blue"><small>TỶ LỆ CÓ MẶT / ĐI TRỄ</small><strong>{{ '%.1f'|format(attendance_rate) }}%</strong></div>
+  </div>
+
+  <section class="sr-panel">
+    <h3 class="sr-heading">Chi tiết điểm danh</h3>
+    <p class="sr-sub">{{ detail_rows|length }} lượt học sinh · Từ {{ start_date.strftime('%d/%m/%Y') }} đến {{ end_date.strftime('%d/%m/%Y') }}</p>
+    <div class="sr-table-wrap">
+      <table class="sr-table">
+        <thead>
+          <tr><th>STT</th><th>Ngày</th><th>Thời gian</th><th>Lớp</th><th>Mã học sinh</th><th>Họ tên</th><th>Trạng thái</th><th>Người ghi nhận</th></tr>
+        </thead>
+        <tbody>
+        {% for row in detail_rows %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ row.date.strftime('%d/%m/%Y') }}</td>
+            <td>{{ row.start_time }}–{{ row.end_time }}</td>
+            <td>{{ row.class_name }}</td>
+            <td>{{ row.student_code }}</td>
+            <td>{{ row.student_name }}</td>
+            <td>
+              {% if row.status == 'Có mặt' %}
+                <span class="sr-status present">{{ row.status }}</span>
+              {% elif row.status == 'Đi trễ' %}
+                <span class="sr-status late">{{ row.status }}</span>
+              {% elif row.status == 'Vắng có phép' %}
+                <span class="sr-status absent">{{ row.status }}</span>
+              {% elif row.status == 'Vắng không phép' %}
+                <span class="sr-status absent">{{ row.status }}</span>
+              {% else %}
+                <span class="sr-status none">{{ row.status }}</span>
+              {% endif %}
+            </td>
+            <td>{{ row.recorder or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="sr-empty">Không có dữ liệu trong khoảng thời gian đã chọn.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sr-panel">
+    <h3 class="sr-heading">Lịch sử chỉnh sửa điểm danh</h3>
+    <p class="sr-sub">{{ audit_details|length }} lần thay đổi trạng thái · Không cộng vào tổng lượt điểm danh.</p>
+    <div class="sr-table-wrap">
+      <table class="sr-table">
+        <thead>
+          <tr><th>STT</th><th>Ngày học</th><th>Lớp</th><th>Học sinh</th><th>Trạng thái cũ</th><th>Trạng thái mới</th><th>Người sửa</th><th>Thời điểm sửa</th><th>Lý do</th></tr>
+        </thead>
+        <tbody>
+        {% for row in audit_details %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ row.date.strftime('%d/%m/%Y') }}</td>
+            <td>{{ row.class_name }}</td>
+            <td>{{ row.student_name }}</td>
+            <td>{{ row.old_status }}</td>
+            <td><b>{{ row.new_status }}</b></td>
+            <td>{{ row.actor }}</td>
+            <td>{{ row.changed_at.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td>{{ row.reason or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="sr-empty">Chưa có lịch sử chỉnh sửa trong khoảng thời gian này.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{% endblock %}

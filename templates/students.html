@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Học sinh · Trung tâm Số 1{% endblock %}
+{% block page_title %}Quản lý học sinh{% endblock %}
+{% block content %}
+<div class="page-toolbar"><div><p class="muted">Quản lý hồ sơ, lớp học, cơ sở và trạng thái học tập.</p></div><a class="btn primary" href="{{ url_for('student_form') }}">＋ Thêm học sinh</a></div>
+<div class="excel-inline-actions"><a class="btn secondary" href="{{ url_for('excel_export', kind='students') }}">↓ Xuất Excel</a>{% if current_user.role == 'admin' %}<form method="post" enctype="multipart/form-data" action="{{ url_for('excel_import', kind='students') }}" class="excel-inline-form"><label class="btn secondary">↑ Import Excel<input type="file" name="file" accept=".xlsx" required onchange="this.form.submit()" hidden></label></form>{% endif %}</div>
+{% if current_user.role == 'admin' %}
+<section class="panel" style="margin:12px 0;border:1px solid #fecaca;background:#fffafa;padding:14px 16px">
+ <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+  <div><b style="color:#b42318">Làm mới dữ liệu học sinh</b><div class="muted" style="margin-top:4px">Xóa toàn bộ học sinh cùng học phí, điểm danh và nhật ký Zalo liên quan. Giáo viên, lớp học, danh mục và tài khoản vẫn được giữ nguyên.</div></div>
+  <button class="btn danger" type="button" id="showClearStudents">Xóa toàn bộ dữ liệu học sinh</button>
+ </div>
+ <form method="post" action="{{ url_for('delete_all_students') }}" id="clearStudentsForm" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid #fecaca" onsubmit="return confirm('XÁC NHẬN LẦN CUỐI: thao tác này sẽ xóa toàn bộ học sinh, học phí, điểm danh và nhật ký Zalo. Bạn đã chắc chắn?')">
+  <p style="color:#b42318;margin:0 0 8px"><b>Cảnh báo:</b> Hệ thống sẽ tự tạo bản sao lưu database trước khi xóa. Hãy tải/xuất dữ liệu cần giữ lại trước khi tiếp tục.</p>
+  <label for="clearConfirmText">Nhập chính xác <b>XOA TOAN BO</b> để xác nhận:</label>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><input id="clearConfirmText" name="confirm_text" required autocomplete="off" placeholder="XOA TOAN BO" style="max-width:240px;padding:10px;border:1px solid #d0d5dd;border-radius:8px"><button class="btn danger" type="submit">Sao lưu và xóa dữ liệu</button><button class="btn secondary" type="button" id="cancelClearStudents">Hủy</button></div>
+ </form>
+</section>
+{% endif %}
+<section class="panel student-filter-panel">
+<form class="filters student-filters" method="get">
+ <div class="searchbox"><span>⌕</span><input name="q" value="{{ q }}" placeholder="Tìm tên, mã học sinh, số điện thoại..."></div>
+ <select name="subject"><option value="">Tất cả môn</option>{% for x in subjects %}<option value="{{ x.name }}" {% if subject == x.name %}selected{% endif %}>{{ x.name }}</option>{% endfor %}</select>
+ <select name="grade"><option value="">Tất cả khối</option>{% for g in ['10','11','12','IELTS','Pre-Ielts','ĐGNL'] %}<option value="{{ g }}" {% if grade == g %}selected{% endif %}>{{ g }}</option>{% endfor %}</select>
+ <select name="teacher_code"><option value="">Tất cả giáo viên</option>{% for t in teachers %}<option value="{{ t.code }}" {% if teacher_code == t.code %}selected{% endif %}>{{ t.code }} · {{ t.full_name }}</option>{% endfor %}</select>
+ <select name="classroom_id"><option value="">Tất cả lớp</option>{% for c in classrooms %}<option value="{{ c.id }}" {% if classroom_id|string == c.id|string %}selected{% endif %}>{{ c.code }} · {{ c.name }}</option>{% endfor %}</select>
+ <select name="status"><option value="">Tất cả trạng thái</option><option value="Đang học" {% if status == 'Đang học' %}selected{% endif %}>Đang học</option><option value="Đã nghỉ" {% if status == 'Đã nghỉ' %}selected{% endif %}>Đã nghỉ</option></select>
+  <button class="btn secondary" type="submit">Lọc</button><a class="btn secondary" href="{{ url_for('students') }}">Đặt lại</a>
+</form>
+<div class="table-meta">Có <b>{{ students|length }}</b> hồ sơ phù hợp</div>
+<div class="table-wrap"><table class="students-table"><thead><tr><th>STT</th><th>MÃ HS</th><th>HỌ VÀ TÊN</th><th>KHỐI</th><th>MÃ LỚP</th><th>TÊN GIÁO VIÊN</th><th>SĐT HỌC SINH</th><th>SĐT PHỤ HUYNH</th><th>NGÀY VÀO</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead><tbody>
+{% for s in students %}<tr><td>{{ loop.index }}</td><td class="code-cell">{{ s.student_code }}</td><td><b>{{ s.full_name }}</b></td><td>{{ s.grade }}</td><td>{{ s.classroom.code if s.classroom else '—' }}</td><td>{{ s.classroom.teacher_name if s.classroom and s.classroom.teacher_name else '—' }}</td><td>{{ s.student_phone or '—' }}</td><td>{{ s.parent_phone or '—' }}</td><td>{{ s.admission_date.strftime('%d/%m/%Y') if s.admission_date else '—' }}</td><td><span class="status {{ 'status-green' if s.status == 'Đang học' else 'status-red' }}">{{ s.status }}</span></td><td><div class="actions"><a class="btn tiny secondary" href="{{ url_for('student_form', student_id=s.id) }}">Sửa</a><form method="post" action="{{ url_for('delete_student', student_id=s.id) }}" onsubmit="return confirm('Bạn chắc chắn muốn xóa hồ sơ {{ s.full_name|e }}? Hồ sơ đã phát sinh học phí/điểm danh sẽ không thể xóa.')"><button class="btn tiny danger" type="submit">Xóa</button></form></div></td></tr>{% else %}<tr><td colspan="11" class="empty">Không tìm thấy học sinh phù hợp.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<script>
+(()=>{const boxes=[...document.querySelectorAll('.campus-filter input[type=checkbox]')],all=boxes.find(x=>x.value==='all'),items=boxes.filter(x=>x!==all);all?.addEventListener('change',()=>{if(all.checked)items.forEach(x=>x.checked=false)});items.forEach(x=>x.addEventListener('change',()=>{if(x.checked&&all)all.checked=false}));const form=document.getElementById('clearStudentsForm');document.getElementById('showClearStudents')?.addEventListener('click',()=>{form.style.display='block';document.getElementById('clearConfirmText')?.focus()});document.getElementById('cancelClearStudents')?.addEventListener('click',()=>{form.style.display='none';form.reset()});})();
+</script>
+{% endblock %}

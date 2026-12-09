@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+{% block title %}Học phí · EDU CENTER{% endblock %}
+{% block page_title %}QUẢN LÝ HỌC PHÍ{% endblock %}
+
+{% block content %}
+<div class="page-toolbar">
+  <p class="muted">Theo dõi số tiền phải thu, đã thu và trạng thái học phí theo từng tháng.</p>
+</div>
+
+<section class="panel tuition-panel">
+  <form class="tuition-filters" method="get">
+    <label class="tuition-filter-item month-filter">
+      <span>KỲ HỌC PHÍ</span>
+      <input type="month" name="month" value="{{ month }}">
+    </label>
+    <label class="tuition-filter-item">
+      <span>KHỐI</span>
+      <select name="grade">
+        <option value="">Tất cả khối</option>
+        {% for x in grades %}
+          <option value="{{ x }}" {% if grade==x %}selected{% endif %}>{{ x }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="tuition-filter-item">
+      <span>MÔN HỌC</span>
+      <select name="subject">
+        <option value="">Tất cả môn</option>
+        {% for x in subjects %}
+          <option value="{{ x }}" {% if subject==x %}selected{% endif %}>{{ x }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="tuition-filter-item">
+      <span>TÊN GIÁO VIÊN</span>
+      <select name="teacher">
+        <option value="">Tất cả giáo viên</option>
+        {% for x in teachers %}
+          <option value="{{ x }}" {% if teacher==x %}selected{% endif %}>{{ x }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="tuition-filter-item class-search">
+      <span>MÃ LỚP · NHẬP HOẶC CHỌN</span>
+      <input name="class_q" list="tuition-class-options" value="{{ class_q }}" placeholder="Nhập hoặc chọn mã lớp..." autocomplete="off">
+      <datalist id="tuition-class-options">
+        {% for c in classrooms %}
+          <option value="{{ c.code }}">{{ c.name }}</option>
+        {% endfor %}
+      </datalist>
+    </label>
+    <label class="tuition-filter-item student-search">
+      <span>TÌM HỌC SINH</span>
+      <input name="q" value="{{ q }}" placeholder="Tên hoặc mã học sinh">
+    </label>
+    <div class="tuition-filter-actions">
+      <button class="btn primary">Lọc danh sách</button>
+      <a class="btn secondary" href="{{ url_for('tuition') }}">Đặt lại</a>
+    </div>
+  </form>
+
+  <div class="tuition-month-banner">
+    <div class="tuition-period-label">
+      <small>KỲ HỌC PHÍ ĐANG XEM</small>
+      <strong>THÁNG {{ month[5:7] }}/{{ month[:4] }}</strong>
+    </div>
+   <div class="tuition-summary-chips">
+  <span class="tuition-chip total">Tổng: <b>{{ students|length }}</b> học sinh</span>
+  {% if total_due is defined %}
+  <span class="tuition-chip total">Tổng phải thu: <b>{{ '{:,.0f}'.format(total_due).replace(',', '.') }}đ</b></span>
+  {% endif %}
+</div>
+  </div>
+
+  <div class="table-wrap tuition-table-wrap">
+    <table class="tuition-table">
+      <thead>
+        <tr>
+          <th class="col-stt">STT</th>
+          <th class="col-code">MÃ HS</th>
+          <th class="col-name">HỌ VÀ TÊN</th>
+          <th class="col-class">LỚP HỌC</th>
+          <th class="col-month">THÁNG</th>
+          <th class="col-money">PHẢI THU (VNĐ)</th>
+          <th class="col-money">ĐÃ THU (VNĐ)</th>
+          <th class="col-date">NGÀY THU</th>
+          <th class="col-status">TRẠNG THÁI</th>
+          <th class="col-action">LƯU</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+          {% set p = payment_map.get(s.id) %}
+          {% set deferred = s.admission_date and s.admission_date.year|string == month[:4] and s.admission_date.month|string == month[5:7] and s.admission_date.day >= 26 %}
+          {% set is_paid = p and p.status == 'Đã đóng' %}
+          <tr>
+            <form method="post" class="tuition-save-form">
+              <input type="hidden" name="student_id" value="{{ s.id }}">
+              <input type="hidden" name="month" value="{{ month }}">
+              <input type="hidden" name="q" value="{{ q }}">
+              <input type="hidden" name="grade" value="{{ grade }}">
+              <input type="hidden" name="subject" value="{{ subject }}">
+              <input type="hidden" name="teacher" value="{{ teacher }}">
+              <input type="hidden" name="class_q" value="{{ class_q }}">
+
+              <td class="col-stt">{{ loop.index }}</td>
+              <td class="col-code code-cell">{{ s.student_code }}</td>
+              <td class="col-name"><b class="student-fullname">{{ s.full_name }}</b></td>
+              <td class="col-class">
+                <b class="class-code">{{ s.classroom.code if s.classroom else '—' }}</b>
+                {% if s.classroom and s.classroom.name %}
+                  <small class="subcell" title="{{ s.classroom.name }}">{{ s.classroom.name }}</small>
+                {% endif %}
+              </td>
+              <td class="col-month"><span class="tuition-month-tag">{{ month[5:7] }}/{{ month[:4] }}</span></td>
+              {% set cls_fee = s.classroom.default_tuition if s.classroom and s.classroom.default_tuition else 0 %}
+              {% set has_payment = p is not none %}
+              {% set show_amount = due_map.get(s.id, 0) if (due_map is defined and s.id in due_map) else ((p.amount if (p and p.amount is not none) else cls_fee) if not deferred else 0) %}
+              {% set show_paid = (p.paid_amount or 0) if has_payment else show_amount %}
+              <td class="col-money">
+                <input class="table-input money-input" name="amount" value="{{ '{:,.0f}'.format(show_amount).replace(',', '.') if (show_amount or has_payment) else '' }}" placeholder="650.000" aria-label="Số tiền phải thu">
+              </td>
+              <td class="col-money">
+                <input class="table-input money-input" name="paid_amount" value="{{ '{:,.0f}'.format(show_paid).replace(',', '.') if (show_paid and not deferred) else ('0' if not deferred else '') }}" placeholder="650.000" aria-label="Số tiền đã thu" {% if deferred %}readonly{% endif %}>
+              </td>
+              <td class="col-date">
+                <input class="table-input" type="date" name="payment_date" value="{{ p.payment_date.isoformat() if p and p.payment_date else today.isoformat() }}" {% if deferred %}disabled{% endif %}>
+              </td>
+              <td class="col-status">
+                <span class="status {{ 'status-green' if is_paid else ('status-blue' if deferred else 'status-orange') }}">
+                  {{ 'Chưa vào' if deferred else ('Đã đóng' if is_paid else 'Chưa đóng') }}
+                </span>
+              </td>
+              <td class="col-action">
+                <div class="tuition-action-group">
+                  <button class="btn tiny primary" type="submit">Lưu</button>
+                  {% if is_paid and not deferred %}
+                    <button class="btn tiny secondary tuition-undo-btn" type="button" title="Hoàn tác / đặt chưa đóng">Hủy</button>
+                  {% endif %}
+                </div>
+              </td>
+            </form>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="10" class="empty">Không có học sinh phù hợp với bộ lọc.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<style>
+  /* 1. TỔNG QUAN in đậm đồng bộ tiêu đề trang & tab */
+  .app-shell > .main-area > .topbar {
+    min-height: 68px !important;
+    padding: 14px 22px !important;
+  }
+  .app-shell > .main-area > .topbar h1 {
+    font-size: 22px !important;
+    font-weight: 900 !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+  }
+
+  /* 2. Bảng học phí gọn hơn một chút, cột STT thoáng cho danh sách gần 1.000 HS */
+  .app-shell > .main-area > .page-content {
+    padding: 16px 20px 26px !important;
+  }
+  .tuition-panel {
+    padding: 14px 14px !important;
+  }
+  .tuition-panel .tuition-month-banner small {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+  }
+  .tuition-panel .tuition-month-banner strong {
+    font-size: 18px !important;
+    font-weight: 900 !important;
+  }
+  .tuition-panel .tuition-chip.total,
+  .tuition-panel .tuition-chip.total b {
+    font-size: 14px !important;
+  }
+  .tuition-panel .tuition-table-wrap {
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+  .tuition-panel .tuition-table {
+    width: 100% !important;
+    min-width: 100% !important;
+    table-layout: auto !important;
+  }
+  .tuition-panel .tuition-table thead th {
+    font-size: 12px !important;
+    font-weight: 850 !important;
+    padding: 10px 5px !important;
+    white-space: nowrap !important;
+  }
+  .tuition-panel .tuition-table tbody td {
+    font-size: 14px !important;
+    padding: 9px 5px !important;
+    line-height: 1.3 !important;
+  }
+  .tuition-panel .tuition-table .col-stt {
+    width: 54px !important;
+    min-width: 54px !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+  }
+  .tuition-panel .tuition-table .col-code {
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+  }
+  .tuition-panel .tuition-table .student-fullname {
+    font-size: 14.5px !important;
+    font-weight: 750 !important;
+    line-height: 1.3 !important;
+  }
+  .tuition-panel .tuition-table .class-code {
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+  }
+  .tuition-panel .tuition-table .subcell {
+    font-size: 12px !important;
+    margin-top: 2px !important;
+  }
+  .tuition-panel .tuition-month-tag {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    padding: 4px 6px !important;
+  }
+  .tuition-panel .tuition-table .money-input {
+    width: 90px !important;
+    min-width: 80px !important;
+    max-width: 96px !important;
+    height: 35px !important;
+    font-size: 14px !important;
+    font-weight: 750 !important;
+    padding: 0 6px !important;
+    text-align: right !important;
+  }
+  .tuition-panel .tuition-table .table-input[type="date"] {
+    width: 116px !important;
+    min-width: 110px !important;
+    max-width: 122px !important;
+    height: 35px !important;
+    font-size: 12.5px !important;
+    font-weight: 650 !important;
+    padding: 0 4px !important;
+  }
+  .tuition-panel .tuition-table .status {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    padding: 4px 7px !important;
+  }
+  .tuition-panel .tuition-table .col-action {
+    width: 86px !important;
+    text-align: center !important;
+  }
+  .tuition-action-group {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+  .tuition-panel .tuition-table .btn.tiny {
+    min-height: 34px !important;
+    height: 34px !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    padding: 0 8px !important;
+  }
+  .tuition-undo-btn {
+    background: #fff1f2 !important;
+    border-color: #fecdd3 !important;
+    color: #be123c !important;
+  }
+  .tuition-undo-btn:hover {
+    background: #ffe4e6 !important;
+    color: #9f1239 !important;
+  }
+
+  /* 3. Màu nền đậm hơn khi click / đang chọn đối tượng */
+  .tuition-panel .tuition-table tbody tr:hover,
+  .tuition-panel .tuition-table tbody tr:focus-within {
+    background-color: #dbeafe !important;
+  }
+  .tuition-panel .tuition-table tbody tr:focus-within td {
+    background-color: #dbeafe !important;
+  }
+  .tuition-panel .tuition-table tbody input:focus,
+  .tuition-panel .tuition-table tbody select:focus {
+    background-color: #bfdbfe !important;
+    border-color: #1d4ed8 !important;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.35) !important;
+  }
+  @media (max-width: 1150px) {
+    .tuition-panel .tuition-table-wrap {
+      overflow-x: auto !important;
+    }
+  }
+</style>
+<script>
+(()=>{
+  const key='tuitionScrollY';
+  const parseDigits = v => String(v || '').replace(/\D/g, '');
+  const formatVnd = n => Number(n || 0).toLocaleString('vi-VN');
+
+  document.querySelectorAll('.tuition-save-form').forEach(f=>{
+    const amountInput = f.querySelector('input[name="amount"]');
+    const paidInput = f.querySelector('input[name="paid_amount"]');
+    const dateInput = f.querySelector('input[name="payment_date"]');
+    const undoBtn = f.querySelector('.tuition-undo-btn');
+    let manualPaidEdited = false;
+
+    if (paidInput && !paidInput.readOnly) {
+      paidInput.addEventListener('input', () => {
+        manualPaidEdited = true;
+      });
+    }
+
+    if (amountInput && paidInput && !paidInput.readOnly) {
+      amountInput.addEventListener('input', () => {
+        if (!manualPaidEdited) {
+          const amt = Number(parseDigits(amountInput.value) || 0);
+          paidInput.value = amt > 0 ? formatVnd(amt) : '0';
+        }
+      });
+    }
+
+    if (dateInput && paidInput && !paidInput.readOnly) {
+      dateInput.addEventListener('change', () => {
+        const currentPaid = Number(parseDigits(paidInput.value) || 0);
+        if (currentPaid === 0) {
+          const targetAmount = Number(parseDigits(amountInput?.value) || 0);
+          if (targetAmount > 0) {
+            paidInput.value = formatVnd(targetAmount);
+          }
+        }
+      });
+    }
+
+    if (undoBtn && paidInput) {
+      undoBtn.addEventListener('click', () => {
+        f.dataset.undoing = '1';
+        paidInput.value = '0';
+        const statusEl = f.closest('tr')?.querySelector('.status');
+        if (statusEl) {
+          statusEl.textContent = 'Chưa đóng';
+          statusEl.className = 'status status-orange';
+        }
+        sessionStorage.setItem(key, String(window.scrollY));
+        f.submit();
+      });
+    }
+
+    f.addEventListener('submit',()=>{
+      if (paidInput && !paidInput.readOnly && f.dataset.undoing !== '1') {
+        const curPaid = Number(parseDigits(paidInput.value) || 0);
+        const curAmt = Number(parseDigits(amountInput?.value) || 0);
+        if (curPaid === 0 && curAmt > 0) {
+          paidInput.value = formatVnd(curAmt);
+        }
+      }
+      sessionStorage.setItem(key,String(window.scrollY));
+    });
+  });
+
+  const saved=sessionStorage.getItem(key);
+  if(saved!==null){
+    sessionStorage.removeItem(key);
+    requestAnimationFrame(()=>window.scrollTo(0,Number(saved)||0));
+  }
+})();
+</script>
+{% endblock %}

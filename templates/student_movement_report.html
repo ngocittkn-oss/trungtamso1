@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo biến động học sinh · Trung tâm Số 1{% endblock %}
+{% block page_title %}Báo cáo biến động học sinh{% endblock %}
+{% block content %}
+<style>
+.movement-page{display:grid;gap:18px}
+.mv-panel{background:#fff;border:1px solid #dce5f2;border-radius:15px;padding:18px}
+.mv-period{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mv-period a{padding:8px 15px;border:1px solid #d5dfed;border-radius:9px;text-decoration:none;color:#42516b;font-weight:750;font-size:13px}
+.mv-period a.active{background:#245fe8;color:white;border-color:#245fe8}
+.mv-filter{display:grid;grid-template-columns:1fr 1fr auto auto;gap:12px;align-items:end}
+.mv-field{display:grid;gap:7px}.mv-field label{font-size:12px;font-weight:750;color:#34445f}
+.mv-field input{height:43px;border:1px solid #cbd6e5;border-radius:9px;padding:0 12px;width:100%}
+.mv-actions{display:flex;gap:8px;flex-wrap:wrap}.mv-actions .btn{height:43px;white-space:nowrap}
+.mv-note{font-size:12px;color:#718096;margin:12px 0 0}
+.mv-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mv-kpi{background:#fff;border:1px solid #e0e7f1;border-radius:14px;padding:18px}
+.mv-kpi span{font-size:12px;font-weight:800;color:#66758c}.mv-kpi strong{display:block;font-size:32px;margin-top:7px}
+.mv-kpi.new strong{color:#07834c}.mv-kpi.stop strong{color:#d15b00}
+.mv-table-panel{background:#fff;border:1px solid #dce5f2;border-radius:15px;overflow:hidden}
+.mv-table-head{padding:16px 18px;border-bottom:1px solid #e5ebf3}.mv-table-head h3{font-size:15px;margin:0}.mv-table-head p{font-size:12px;color:#7b8799;margin:5px 0 0}
+.mv-table-wrap{overflow:auto}.mv-table{width:100%;border-collapse:collapse;min-width:850px}
+.mv-table th{background:#edf3ff;color:#243b63;font-size:12px;padding:12px;text-align:left;white-space:nowrap}
+.mv-table td{padding:12px;border-bottom:1px solid #e7edf5;font-size:13px;white-space:nowrap}
+.mv-table tr:last-child td{border:0}.mv-empty{text-align:center!important;padding:28px!important;color:#8793a6}
+.mv-section{display:grid;gap:18px}
+@media(max-width:760px){.mv-filter{grid-template-columns:1fr 1fr}.mv-actions{grid-column:1/-1}.mv-actions .btn{flex:1}}
+@media(max-width:500px){.mv-filter{grid-template-columns:1fr}.mv-kpis{gap:8px}.mv-kpi{padding:13px}.mv-kpi strong{font-size:26px}}
+@media print{.sidebar,.topbar,.mv-filter-box,footer{display:none!important}.main-area{margin:0!important}.page-content{padding:0!important}.mv-table-panel{break-inside:avoid}}
+</style>
+<section class="movement-page">
+ <div class="mv-panel mv-filter-box">
+  <div class="mv-period">
+   <a class="{{ 'active' if period == 'week' else '' }}" href="{{ url_for('student_movement_report',period='week',ref_date=ref_date.isoformat()) }}">Theo tuần</a>
+   <a class="{{ 'active' if period == 'month' else '' }}" href="{{ url_for('student_movement_report',period='month',ref_date=ref_date.isoformat()) }}">Theo tháng</a>
+   <a class="{{ 'active' if period == 'year' else '' }}" href="{{ url_for('student_movement_report',period='year',ref_date=ref_date.isoformat()) }}">Theo năm</a>
+  </div>
+  <form method="get" class="mv-filter" id="movementFilter">
+   <input type="hidden" name="period" value="{{ period }}">
+   <div class="mv-field"><label for="start_date">Từ ngày</label><input id="start_date" type="date" name="start_date" value="{{ start_date.isoformat() }}" required></div>
+   <div class="mv-field"><label for="end_date">Đến ngày</label><input id="end_date" type="date" name="end_date" value="{{ end_date.isoformat() }}" required></div>
+   <div class="mv-actions"><button class="btn primary" type="submit">Xem báo cáo</button>
+   <a class="btn secondary" href="{{ url_for('student_movement_report_export',period=period,ref_date=ref_date.isoformat(),start_date=start_date.isoformat(),end_date=end_date.isoformat()) }}">↓ Xuất Excel</a>
+   <button class="btn secondary" type="button" onclick="window.print()">In / PDF</button></div>
+  </form>
+  <p class="mv-note">Thống kê theo <b>Ngày vào học</b> và <b>Ngày nghỉ</b> của hồ sơ học sinh. Báo cáo này độc lập, không sử dụng dữ liệu thu/đóng học phí.</p>
+ </div>
+ <div class="mv-kpis">
+  <div class="mv-kpi new"><span>HỌC SINH MỚI</span><strong>{{ new_count }}</strong></div>
+  <div class="mv-kpi stop"><span>HỌC SINH ĐÃ NGHỈ</span><strong>{{ stopped_count }}</strong></div>
+ </div>
+ <div class="mv-section">
+  <section class="mv-table-panel">
+   <div class="mv-table-head"><h3>HỌC SINH MỚI TIẾP NHẬN</h3><p>{{ new_count }} học sinh · Từ {{ start_date.strftime('%d/%m/%Y') }} đến {{ end_date.strftime('%d/%m/%Y') }}</p></div>
+   <div class="mv-table-wrap"><table class="mv-table"><thead><tr><th>STT</th><th>Mã HS</th><th>Họ và tên</th><th>Khối</th><th>Lớp</th><th>Giáo viên</th><th>SĐT học sinh</th><th>SĐT phụ huynh</th><th>Ngày vào học</th></tr></thead><tbody>
+   {% for s in new_students %}<tr><td>{{ loop.index }}</td><td>{{ s.student_code }}</td><td><b>{{ s.full_name }}</b></td><td>{{ s.grade }}</td><td>{{ s.classroom.code if s.classroom else '—' }}</td><td>{{ s.classroom.teacher_name if s.classroom else '—' }}</td><td>{{ s.student_phone or '—' }}</td><td>{{ s.parent_phone or '—' }}</td><td>{{ s.admission_date.strftime('%d/%m/%Y') if s.admission_date else '—' }}</td></tr>
+   {% else %}<tr><td colspan="9" class="mv-empty">Không có học sinh mới trong khoảng thời gian này.</td></tr>{% endfor %}
+   </tbody></table></div>
+  </section>
+  <section class="mv-table-panel">
+   <div class="mv-table-head"><h3>HỌC SINH ĐÃ NGHỈ</h3><p>{{ stopped_count }} học sinh · Từ {{ start_date.strftime('%d/%m/%Y') }} đến {{ end_date.strftime('%d/%m/%Y') }}</p></div>
+   <div class="mv-table-wrap"><table class="mv-table"><thead><tr><th>STT</th><th>Mã HS</th><th>Họ và tên</th><th>Khối</th><th>Lớp</th><th>Giáo viên</th><th>SĐT học sinh</th><th>SĐT phụ huynh</th><th>Ngày nghỉ</th></tr></thead><tbody>
+   {% for s in stopped_students %}<tr><td>{{ loop.index }}</td><td>{{ s.student_code }}</td><td><b>{{ s.full_name }}</b></td><td>{{ s.grade }}</td><td>{{ s.classroom.code if s.classroom else '—' }}</td><td>{{ s.classroom.teacher_name if s.classroom else '—' }}</td><td>{{ s.student_phone or '—' }}</td><td>{{ s.parent_phone or '—' }}</td><td>{{ s.leave_date.strftime('%d/%m/%Y') if s.leave_date else '—' }}</td></tr>
+   {% else %}<tr><td colspan="9" class="mv-empty">Không có học sinh nghỉ trong khoảng thời gian này.</td></tr>{% endfor %}
+   </tbody></table></div>
+  </section>
+ </div>
+</section>
+<script>
+document.getElementById('movementFilter')?.addEventListener('submit',e=>{
+ const a=document.getElementById('start_date').value,b=document.getElementById('end_date').value;
+ if(a&&b&&b<a){e.preventDefault();alert('Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.');}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Quản lý trung tâm{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    @media (min-width: 821px) {
+      .app-shell > aside#sidebar.sidebar {
+        position: sticky !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: auto !important;
+        width: 100% !important;
+        height: 64px !important;
+        min-height: 64px !important;
+        padding: 0 24px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 18px !important;
+        overflow: visible !important;
+        transform: none !important;
+        z-index: 80 !important;
+        background: linear-gradient(90deg, #0f172a 0%, #1e293b 55%, #172554 100%) !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.16) !important;
+      }
+      .app-shell > aside#sidebar.sidebar .brand {
+        padding: 0 !important;
+        min-height: auto !important;
+        flex-shrink: 0 !important;
+        gap: 11px !important;
+      }
+      .app-shell > aside#sidebar.sidebar .brand-logo {
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 50% !important;
+        border: 2px solid rgba(255, 255, 255, 0.85) !important;
+      }
+      .app-shell > aside#sidebar.sidebar .brand b {
+        font-size: 9.5px !important;
+        letter-spacing: 0.1em !important;
+        color: #93c5fd !important;
+      }
+      .app-shell > aside#sidebar.sidebar .brand strong {
+        font-size: 14px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.03em !important;
+        color: #ffffff !important;
+        white-space: nowrap !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-nav {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      /* Nút TỔNG QUAN và các nhóm menu ngang đồng bộ 1 hàng */
+      .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link,
+      .app-shell > aside#sidebar.sidebar .nav-group-title {
+        min-height: 40px !important;
+        height: 40px !important;
+        margin: 0 !important;
+        padding: 0 15px !important;
+        border-radius: 10px !important;
+        border: 1px solid transparent !important;
+        background: rgba(255, 255, 255, 0.06) !important;
+        color: #e2e8f0 !important;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.04em !important;
+        text-transform: uppercase !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        box-shadow: none !important;
+        transition: all 0.18s ease !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link:hover,
+      .app-shell > aside#sidebar.sidebar .nav-group-title:hover {
+        background: rgba(255, 255, 255, 0.14) !important;
+        border-color: rgba(148, 163, 184, 0.3) !important;
+        color: #ffffff !important;
+        transform: translateY(-1px) !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link.active,
+      .app-shell > aside#sidebar.sidebar .nav-group.has-active > .nav-group-title,
+      .app-shell > aside#sidebar.sidebar .nav-group[open] > .nav-group-title {
+        background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+        border-color: rgba(191, 219, 254, 0.45) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38) !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link .nav-icon {
+        width: auto !important;
+        height: auto !important;
+        min-width: auto !important;
+        font-size: 15px !important;
+        background: transparent !important;
+        color: inherit !important;
+        box-shadow: none !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group {
+        position: relative !important;
+        margin: 0 !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-toggle {
+        width: auto !important;
+        height: auto !important;
+        min-width: auto !important;
+        border: 0 !important;
+        background: transparent !important;
+        font-size: 11px !important;
+        opacity: 0.9 !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-toggle::before {
+        content: "▾" !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group[open] > .nav-group-title .nav-group-toggle::before {
+        content: "▴" !important;
+      }
+      /* Menu thả xuống hiện đại */
+      .app-shell > aside#sidebar.sidebar .nav-group-items {
+        position: absolute !important;
+        top: calc(100% + 8px) !important;
+        left: 0 !important;
+        min-width: 225px !important;
+        padding: 7px !important;
+        margin: 0 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 12px !important;
+        background: #ffffff !important;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18) !important;
+        z-index: 95 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 3px !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link {
+        min-height: 38px !important;
+        height: auto !important;
+        padding: 8px 12px !important;
+        margin: 0 !important;
+        font-size: 13.5px !important;
+        font-weight: 650 !important;
+        color: #1e293b !important;
+        border-radius: 8px !important;
+        white-space: nowrap !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link .nav-icon {
+        color: #4f46e5 !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link:hover {
+        background: #eef2ff !important;
+        color: #3730a3 !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link.active {
+        background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+        color: #ffffff !important;
+      }
+      .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link.active .nav-icon {
+        color: #ffffff !important;
+      }
+      /* Khu vực tài khoản bên phải */
+      .app-shell > aside#sidebar.sidebar .sidebar-bottom {
+        margin-top: 0 !important;
+        padding: 0 0 0 14px !important;
+        border-top: 0 !important;
+        border-left: 1px solid rgba(148, 163, 184, 0.25) !important;
+        flex-shrink: 0 !important;
+        gap: 9px !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-bottom .avatar {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 13.5px !important;
+        background: linear-gradient(135deg, #60a5fa, #3b82f6) !important;
+        color: #ffffff !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-bottom .user-info b {
+        font-size: 12.5px !important;
+        color: #f8fafc !important;
+        white-space: nowrap !important;
+      }
+      .app-shell > aside#sidebar.sidebar .sidebar-bottom .user-info small {
+        font-size: 9.5px !important;
+        color: #93c5fd !important;
+      }
+      .app-shell > aside#sidebar.sidebar .change-password-link,
+      .app-shell > aside#sidebar.sidebar .logout {
+        display: inline-grid !important;
+        place-items: center !important;
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 8px !important;
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #f1f5f9 !important;
+        text-decoration: none !important;
+        font-size: 14px !important;
+        transition: background 0.15s ease !important;
+      }
+      .app-shell > aside#sidebar.sidebar .change-password-link:hover,
+      .app-shell > aside#sidebar.sidebar .logout:hover {
+        background: rgba(255, 255, 255, 0.22) !important;
+        color: #ffffff !important;
+      }
+      /* Vùng nội dung bên dưới rộng 100% và phối màu nền hiện đại */
+      .app-shell > .main-area {
+        margin-left: 0 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        background: #f1f5f9 !important;
+      }
+      .app-shell > .main-area > .topbar {
+        position: static !important;
+        min-height: 64px !important;
+        padding: 12px 28px !important;
+        background: #ffffff !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+      }
+      .app-shell > .main-area > .topbar h1 {
+        text-transform: uppercase !important;
+        font-size: 23px !important;
+        font-weight: 900 !important;
+        letter-spacing: 0.02em !important;
+        color: #0f172a !important;
+      }
+      .app-shell > .main-area > .page-content {
+        max-width: 100% !important;
+        padding: 18px 28px 30px !important;
+      }
+      .tuition-table {
+        min-width: 100% !important;
+      }
+      body.theme-dark .app-shell > .main-area {
+        background: #0b1220 !important;
+      }
+      body.theme-dark .app-shell > .main-area > .topbar {
+        background: #111c2e !important;
+        border-color: #26364d !important;
+      }
+      body.theme-dark .app-shell > .main-area > .topbar h1 {
+        color: #f1f5f9 !important;
+      }
+      body.theme-dark .app-shell > aside#sidebar.sidebar .nav-group-items {
+        background: #172338 !important;
+        border-color: #334155 !important;
+      }
+      body.theme-dark .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link {
+        color: #e2e8f0 !important;
+      }
+      body.theme-dark .app-shell > aside#sidebar.sidebar .nav-group-items > a.nav-link:hover {
+        background: #253451 !important;
+        color: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body>
+{% if current_user %}
+<div class="app-shell">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <img class="brand-logo" src="{{ url_for('static', filename='logo-hoc-tien-bo.png') }}" alt="Logo Học Tiến Bộ">
+      <span><b>HỆ THỐNG</b><strong>TRUNG TÂM SỐ 1</strong></span>
+    </a>
+
+    <nav class="sidebar-nav" aria-label="Điều hướng chính">
+      <a class="nav-link dashboard-nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+        <span class="nav-icon">▦</span><span>TỔNG QUAN</span>
+      </a>
+
+      <details class="nav-group {% if request.endpoint in ['catalog','teachers','teacher_form','classes','class_form'] %}has-active{% endif %}" {% if request.endpoint in ['catalog','teachers','teacher_form','classes','class_form'] %}open{% endif %}>
+        <summary class="nav-group-title"><span>DANH MỤC</span><span class="nav-group-toggle" aria-hidden="true"></span></summary>
+        <div class="nav-group-items">
+          <a class="nav-link {% if request.endpoint == 'catalog' and request.view_args and request.view_args.get('kind') == 'subjects' %}active{% endif %}" href="{{ url_for('catalog', kind='subjects') }}"><span class="nav-icon">◈</span><span>Môn học</span></a>
+          <a class="nav-link {% if request.endpoint == 'catalog' and request.view_args and request.view_args.get('kind') == 'grades' %}active{% endif %}" href="{{ url_for('catalog', kind='grades') }}"><span class="nav-icon">▥</span><span>Khối học</span></a>
+          <a class="nav-link {% if request.endpoint in ['teachers','teacher_form'] %}active{% endif %}" href="{{ url_for('teachers') }}"><span class="nav-icon">♧</span><span>Giáo viên</span></a>
+          <a class="nav-link {% if request.endpoint in ['classes','class_form'] %}active{% endif %}" href="{{ url_for('classes') }}"><span class="nav-icon">▤</span><span>Lớp học</span></a>
+        </div>
+      </details>
+
+      <details class="nav-group {% if request.endpoint in ['students','student_form','stop_student','schedules','schedule_form','schedule_delete','attendance','attendance_save'] %}has-active{% endif %}" {% if request.endpoint in ['students','student_form','stop_student','schedules','schedule_form','schedule_delete','attendance','attendance_save'] %}open{% endif %}>
+        <summary class="nav-group-title"><span>ĐÀO TẠO</span><span class="nav-group-toggle" aria-hidden="true"></span></summary>
+        <div class="nav-group-items">
+          <a class="nav-link {% if request.endpoint in ['students','student_form','stop_student'] %}active{% endif %}" href="{{ url_for('students') }}"><span class="nav-icon">♙</span><span>Học sinh</span></a>
+          <a class="nav-link {% if request.endpoint in ['schedules','schedule_form','schedule_delete'] %}active{% endif %}" href="{{ url_for('schedules') }}"><span class="nav-icon">▦</span><span>Lịch học</span></a>
+          <a class="nav-link {% if request.endpoint in ['attendance','attendance_save'] %}active{% endif %}" href="{{ url_for('attendance') }}"><span class="nav-icon">✓</span><span>Điểm danh</span></a>
+        </div>
+      </details>
+
+      <details class="nav-group {% if request.endpoint in ['tuition','reports','money_report','session_attendance_reports','session_attendance_reports_export','student_movement_report','student_movement_report_export'] %}has-active{% endif %}" {% if request.endpoint in ['tuition','reports','money_report','session_attendance_reports','session_attendance_reports_export','student_movement_report','student_movement_report_export'] %}open{% endif %}>
+     <summary class="nav-group-title"><span>TÀI CHÍNH &amp; BÁO CÁO</span><span class="nav-group-toggle" aria-hidden="true"></span></summary>
+     <div class="nav-group-items">
+       <a class="nav-link {% if request.endpoint == 'tuition' %}active{% endif %}" href="{{ url_for('tuition') }}"><span class="nav-icon">₫</span><span>Học phí</span></a>
+       <a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}"><span class="nav-icon">▥</span><span>Báo cáo học phí</span></a>
+       <a class="nav-link {% if request.endpoint == 'money_report' %}active{% endif %}" href="{{ url_for('money_report') }}"><span class="nav-icon">₫</span><span>Báo cáo tiền &amp; tồn</span></a>
+       <a class="nav-link {% if request.endpoint in ['session_attendance_reports', 'session_attendance_reports_export'] %}active{% endif %}" href="{{ url_for('session_attendance_reports') }}"><span class="nav-icon">✓</span><span>Báo cáo điểm danh</span></a>
+       <a class="nav-link {% if request.endpoint in ['student_movement_report','student_movement_report_export'] %}active{% endif %}" href="{{ url_for('student_movement_report') }}"><span class="nav-icon">♧</span><span>Biến động học sinh</span></a>
+     </div>
+   </details>
+
+      {% if current_user.role == 'admin' %}
+      <details class="nav-group {% if request.endpoint in ('users', 'backups', 'activity_logs') %}has-active{% endif %}" {% if request.endpoint in ('users', 'backups', 'activity_logs') %}open{% endif %}>
+        <summary class="nav-group-title"><span>QUẢN TRỊ</span><span class="nav-group-toggle" aria-hidden="true"></span></summary>
+        <div class="nav-group-items">
+          <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('users') }}"><span class="nav-icon">♙</span><span>Tài khoản</span></a>
+          <a class="nav-link {% if request.endpoint == 'activity_logs' %}active{% endif %}" href="{{ url_for('activity_logs') }}"><span class="nav-icon">◔</span><span>Nhật ký hoạt động</span></a>
+          <a class="nav-link {% if request.endpoint == 'backups' %}active{% endif %}" href="{{ url_for('backups') }}"><span class="nav-icon">▣</span><span>Sao lưu dữ liệu</span></a>
+        </div>
+      </details>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="avatar">{{ current_user.display_name[:1] }}</div>
+      <div class="user-info">
+        <b>{{ current_user.display_name }}</b>
+        <small>{{ 'Quản trị viên' if current_user.role == 'admin' else 'Nhân viên' }}</small>
+      </div>
+      <a class="change-password-link" href="{{ url_for('change_password') }}" title="Đổi mật khẩu">🔑</a>
+      <a class="logout" href="{{ url_for('logout') }}" title="Đăng xuất">↗</a>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Mở menu" aria-expanded="false">☰</button>
+      <div>
+        <h1>{% block page_title %}TỔNG QUAN{% endblock %}</h1>
+      </div>
+      <div class="top-actions">
+        <span class="today-chip">◷ {{ today.strftime('%d/%m/%Y') }}</span>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Chuyển chế độ sáng tối" title="Chuyển chế độ sáng/tối">
+          <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+          <span class="theme-toggle-label">Giao diện</span>
+        </button>
+        <span class="top-avatar">{{ current_user.display_name[:1] }}</span>
+      </div>
+    </header>
+
+    <section class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+      <footer>HỌC TIẾN BỘ · HỆ THỐNG QUẢN LÝ TRUNG TÂM <span>Hỗ trợ vận hành trung tâm</span></footer>
+    </section>
+  </main>
+</div>
+{% else %}
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
+  {% block public_content %}{% endblock %}
+{% endif %}
+
+<script>
+(function(){
+  const key = "center-ui-theme";
+  const saved = localStorage.getItem(key);
+  if (saved === "dark") document.body.classList.add("theme-dark");
+  const toggle = document.getElementById("themeToggle");
+  const icon = toggle?.querySelector(".theme-toggle-icon");
+  function syncTheme() {
+    const dark = document.body.classList.contains("theme-dark");
+    if (icon) icon.textContent = dark ? "☀" : "☾";
+    if (toggle) toggle.setAttribute("aria-pressed", String(dark));
+  }
+  syncTheme();
+  toggle?.addEventListener("click", () => {
+    document.body.classList.toggle("theme-dark");
+    localStorage.setItem(key, document.body.classList.contains("theme-dark") ? "dark" : "light");
+    syncTheme();
+  });
+
+  const menu = document.getElementById("menuToggle");
+  const overlay = document.getElementById("sidebarOverlay");
+  function closeMenu() {
+    document.body.classList.remove("menu-open");
+    menu?.setAttribute("aria-expanded", "false");
+  }
+  menu?.addEventListener("click", () => {
+    const open = document.body.classList.toggle("menu-open");
+    menu.setAttribute("aria-expanded", String(open));
+  });
+  overlay?.addEventListener("click", closeMenu);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeMenu();
+  });
+
+  if (window.innerWidth > 820) {
+    const groups = document.querySelectorAll(".app-shell > aside#sidebar.sidebar .nav-group");
+    groups.forEach(g => g.removeAttribute("open"));
+    groups.forEach(g => {
+      g.addEventListener("toggle", () => {
+        if (g.open) {
+          groups.forEach(other => { if (other !== g) other.removeAttribute("open"); });
+        }
+      });
+    });
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".app-shell > aside#sidebar.sidebar .nav-group")) {
+        groups.forEach(g => g.removeAttribute("open"));
+      }
+    });
+  }
+})();
+</script>
+
+<script>
+(function(){
+  function initTablePagination(){
+    document.querySelectorAll(".main-area table:not([data-no-pagination]):not(.no-pagination)").forEach(function(table){
+      if (table.dataset.paginationReady === "1") return;
+      const tbody = table.tBodies && table.tBodies[0];
+      if (!tbody) return;
+      const rows = Array.from(tbody.rows).filter(function(row){
+        return !row.querySelector("td[colspan]") && row.cells.length > 0;
+      });
+      if (rows.length <= 50) return;
+      table.dataset.paginationReady = "1";
+      let pageSize = 50, page = 1;
+      const host = table.closest(".table-wrap,.report-table-wrap,.mv-table-wrap,.classes-table-wrap") || table.parentElement;
+      const bar = document.createElement("div");
+      bar.className = "table-pagination";
+      bar.setAttribute("aria-label", "Phân trang bảng dữ liệu");
+      const info = document.createElement("span");
+      info.className = "pagination-info";
+      const controls = document.createElement("div");
+      controls.className = "pagination-controls";
+      const sizeLabel = document.createElement("label");
+      sizeLabel.textContent = "Số dòng:";
+      const size = document.createElement("select");
+      [50, 100, 200, 20, 10].forEach(function(n){
+        const opt = document.createElement("option");
+        opt.value = String(n);
+        opt.textContent = String(n);
+        if (n === 50) opt.selected = true;
+        size.appendChild(opt);
+      });
+      const prev = document.createElement("button"); prev.type = "button"; prev.textContent = "‹ Trước";
+      const next = document.createElement("button"); next.type = "button"; next.textContent = "Sau ›";
+      const pageInfo = document.createElement("span");
+      pageInfo.style.cssText = "min-width:78px;text-align:center;font-weight:700";
+      sizeLabel.appendChild(size);
+      controls.append(sizeLabel, prev, pageInfo, next);
+      bar.append(info, controls);
+      host.insertAdjacentElement("afterend", bar);
+      function render(){
+        const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+        page = Math.min(page, totalPages);
+        const start = (page - 1) * pageSize, end = Math.min(start + pageSize, rows.length);
+        rows.forEach(function(row, index){ row.hidden = !(index >= start && index < end); });
+        info.textContent = "Hiển thị " + (start + 1) + "–" + end + " / " + rows.length + " dòng";
+        pageInfo.textContent = "Trang " + page + " / " + totalPages;
+        prev.disabled = page <= 1;
+        next.disabled = page >= totalPages;
+      }
+      size.addEventListener("change", function(){ pageSize = Number(size.value) || 10; page = 1; render(); });
+      prev.addEventListener("click", function(){ if (page > 1) { page--; render(); } });
+      next.addEventListener("click", function(){ if (page < Math.ceil(rows.length / pageSize)) { page++; render(); } });
+      render();
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initTablePagination);
+  else initTablePagination();
+})();
+</script>
+
+<style>
+  /* Đồng bộ phông chữ TỔNG QUAN với các tab bên cạnh & làm nổi bật hiện đại */
+  .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link,
+  .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link span {
+    font-family: "Segoe UI", Inter, Arial, sans-serif !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.04em !important;
+    -webkit-text-stroke: 0 !important;
+    text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25) !important;
+  }
+
+  .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link.active {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 55%, #0ea5e9 100%) !important;
+    border: 1px solid rgba(186, 230, 253, 0.65) !important;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    color: #ffffff !important;
+  }
+
+  .app-shell > aside#sidebar.sidebar .sidebar-nav > a.dashboard-nav-link:not(.active):hover {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(79, 70, 229, 0.22)) !important;
+    border-color: rgba(147, 197, 253, 0.45) !important;
+    color: #ffffff !important;
+  }
+
+  /* Giữ tiêu đề trang H1 in đậm sắc nét */
+  .app-shell > .main-area > .topbar h1 {
+    font-family: "Segoe UI", Inter, Arial, sans-serif !important;
+    font-weight: 900 !important;
+    -webkit-text-stroke: 0.25px currentColor !important;
+  }
+
+  /* Phông chữ học phí vừa tầm, cột STT thoáng cho danh sách gần 1.000 HS */
+  .tuition-panel .tuition-table td,
+  .tuition-panel .tuition-table td b,
+  .tuition-panel .tuition-table .code-cell {
+    font-size: 14px !important;
+    line-height: 1.3 !important;
+  }
+  .tuition-panel .tuition-table tbody td.col-stt {
+    width: 56px !important;
+    min-width: 56px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+  }
+  .tuition-panel .tuition-table .subcell,
+  .tuition-panel .tuition-table .status,
+  .tuition-panel .tuition-table .tuition-month-tag,
+  .tuition-panel .tuition-table .btn.tiny {
+    font-size: 12px !important;
+  }
+  .tuition-panel .tuition-table .money-input,
+  .tuition-panel .tuition-table .table-input[type="date"] {
+    font-size: 13.5px !important;
+    height: 35px !important;
+  }
+
+  /* Chuẩn hóa đồng bộ tiêu đề lưới (<thead> th) theo mẫu trang Học phí */
+  .main-area table thead th,
+  .main-area .table-wrap thead th,
+  .main-area .report-table-wrap thead th,
+  .main-area .mv-table-wrap thead th,
+  .main-area .classes-table-wrap thead th,
+  .main-area .tuition-table-wrap thead th,
+  .tuition-panel .tuition-table thead th {
+    font-family: "Segoe UI", Inter, Arial, sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 850 !important;
+    line-height: 1.3 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    color: #ffffff !important;
+    background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%) !important;
+    padding: 10px 8px !important;
+    border-bottom: 1px solid #1d4ed8 !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
+  }
+
+  .main-area table thead th.col-stt,
+  .main-area table thead th.classes-col-index,
+  .main-area table thead th:first-child {
+    font-size: 12.5px !important;
+    font-weight: 850 !important;
+    text-align: center !important;
+  }
+
+  /* Nền đậm khi click / đang chọn đối tượng */
+  .main-area tbody tr:hover,
+  .main-area tbody tr:focus-within,
+  .main-area tbody tr:focus-within td {
+    background-color: #dbeafe !important;
+  }
+  .main-area input:not([type="checkbox"]):not([type="radio"]):focus,
+  .main-area select:focus,
+  .main-area textarea:focus {
+    background-color: #bfdbfe !important;
+    border-color: #1d4ed8 !important;
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.32) !important;
+  }
+  .dashboard-stats .stat-card:hover,
+  .dashboard-stats .stat-card:focus-within,
+  .dashboard-stats .stat-card:active {
+    background: #dbeafe !important;
+    border-color: #3b82f6 !important;
+  }
+  body.theme-dark .main-area tbody tr:hover,
+  body.theme-dark .main-area tbody tr:focus-within,
+  body.theme-dark .main-area tbody tr:focus-within td {
+    background-color: #1e3a5f !important;
+  }
+  body.theme-dark .main-area input:not([type="checkbox"]):not([type="radio"]):focus,
+  body.theme-dark .main-area select:focus,
+  body.theme-dark .main-area textarea:focus {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    border-color: #93c5fd !important;
+  }
+
+  /* Đồng bộ phông chữ & định dạng khung thống kê / báo cáo theo chuẩn TỔNG QUAN */
+  .dashboard-stats .stat-card,
+  .mr-summary-grid .mr-card,
+  .stats-grid .stat-card,
+  .summary-cards .stat-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-left-width: 1px !important;
+    border-radius: 14px !important;
+    padding: 16px 18px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+  }
+
+  .dashboard-stats .stat-card:hover,
+  .dashboard-stats .stat-card:focus-within,
+  .dashboard-stats .stat-card:active,
+  .mr-summary-grid .mr-card:hover,
+  .mr-summary-grid .mr-card:focus-within,
+  .stats-grid .stat-card:hover,
+  .summary-cards .stat-card:hover {
+    background: #f8fafc !important;
+    border-color: #93c5fd !important;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.09) !important;
+    transform: translateY(-1px) !important;
+  }
+
+  .dashboard-stats .stat-card,
+  .dashboard-stats .stat-card *,
+  .mr-summary-grid .mr-card,
+  .mr-summary-grid .mr-card *,
+  .stats-grid .stat-card,
+  .stats-grid .stat-card *,
+  .summary-cards .stat-card,
+  .summary-cards .stat-card * {
+    font-family: "Segoe UI", Inter, Arial, sans-serif !important;
+    background-color: transparent !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  /* Tiêu đề thẻ thống kê / báo cáo: đồng bộ TỔNG QUAN */
+  .dashboard-stats .stat-card .stat-title,
+  .dashboard-stats .stat-card span:first-child,
+  .dashboard-stats .stat-card small:first-child,
+  .mr-summary-grid .mr-card small,
+  .stats-grid .stat-card .stat-title,
+  .stats-grid .stat-card span:first-child,
+  .summary-cards .stat-card span:first-child {
+    font-size: 14px !important;
+    font-weight: 750 !important;
+    line-height: 1.35 !important;
+    letter-spacing: 0 !important;
+    color: #1e293b !important;
+  }
+
+  /* Số liệu chính: đồng bộ TỔNG QUAN */
+  .dashboard-stats .stat-card .stat-value,
+  .dashboard-stats .stat-card strong,
+  .dashboard-stats .stat-card b,
+  .mr-summary-grid .mr-card strong,
+  .stats-grid .stat-card .stat-value,
+  .stats-grid .stat-card strong,
+  .stats-grid .stat-card b,
+  .summary-cards .stat-card strong,
+  .summary-cards .stat-card b {
+    font-size: 24px !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    letter-spacing: -0.01em !important;
+    color: #1d4ed8 !important;
+  }
+
+  /* Dòng mô tả phụ: đồng bộ TỔNG QUAN */
+  .dashboard-stats .stat-card .stat-sub,
+  .dashboard-stats .stat-card small:last-child,
+  .dashboard-stats .stat-card p,
+  .stats-grid .stat-card .stat-sub,
+  .stats-grid .stat-card small:last-child,
+  .stats-grid .stat-card p,
+  .summary-cards .stat-card small:last-child {
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+    color: #64748b !important;
+  }
+
+  /* Chế độ nền tối (theme-dark) */
+  body.theme-dark .dashboard-stats .stat-card,
+  body.theme-dark .mr-summary-grid .mr-card,
+  body.theme-dark .stats-grid .stat-card,
+  body.theme-dark .summary-cards .stat-card {
+    background: #111c2e !important;
+    border-color: #26364d !important;
+  }
+  body.theme-dark .dashboard-stats .stat-card:hover,
+  body.theme-dark .dashboard-stats .stat-card:focus-within,
+  body.theme-dark .mr-summary-grid .mr-card:hover,
+  body.theme-dark .stats-grid .stat-card:hover,
+  body.theme-dark .summary-cards .stat-card:hover {
+    background: #17253d !important;
+    border-color: #3b82f6 !important;
+  }
+  body.theme-dark .dashboard-stats .stat-card .stat-title,
+  body.theme-dark .dashboard-stats .stat-card span:first-child,
+  body.theme-dark .mr-summary-grid .mr-card small,
+  body.theme-dark .stats-grid .stat-card span:first-child,
+  body.theme-dark .summary-cards .stat-card span:first-child {
+    color: #e2e8f0 !important;
+  }
+  body.theme-dark .dashboard-stats .stat-card .stat-value,
+  body.theme-dark .dashboard-stats .stat-card strong,
+  body.theme-dark .mr-summary-grid .mr-card strong,
+  body.theme-dark .stats-grid .stat-card strong,
+  body.theme-dark .summary-cards .stat-card strong {
+    color: #60a5fa !important;
+  }
+  body.theme-dark .dashboard-stats .stat-card .stat-sub,
+  body.theme-dark .dashboard-stats .stat-card p,
+  body.theme-dark .stats-grid .stat-card p {
+    color: #94a3b8 !important;
+  }
+</style>
+</body>
+</html>

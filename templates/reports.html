@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo học phí · Trung tâm Số 1{% endblock %}
+{% block page_title %}Báo cáo học phí{% endblock %}
+{% block content %}
+<style>
+.report-page{display:grid;gap:18px}
+.report-filter{background:#fff;border:1px solid #dce5f2;border-radius:15px;padding:18px;box-shadow:0 5px 18px rgba(22,48,85,.04)}
+.report-filter-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:12px;align-items:end}
+.report-field{display:grid;gap:7px;min-width:0}
+.report-field label{font-size:12px;font-weight:700;color:#34445f}
+.report-field input,.report-field select{width:100%;height:43px;border:1px solid #cbd6e5;border-radius:9px;padding:0 12px;background:#fff;color:#17243b;font-weight:600}
+.report-actions{display:flex;gap:8px;align-items:center}
+.report-actions .btn{height:43px;white-space:nowrap}
+.report-period{display:flex;gap:7px;margin-bottom:15px;flex-wrap:wrap}
+.report-period a{padding:8px 16px;border:1px solid #d5dfed;border-radius:9px;color:#42516b;text-decoration:none;font-weight:700;font-size:13px}
+.report-period a.active{background:#245fe8;color:#fff;border-color:#245fe8}
+.report-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.report-kpi{background:#fff;border:1px solid #e0e7f1;border-radius:14px;padding:16px;min-width:0}
+.report-kpi .kpi-label{font-size:12px;color:#66758c;font-weight:700}
+.report-kpi .kpi-value{font-size:27px;line-height:1.25;font-weight:850;color:#14233d;margin-top:8px}
+.report-kpi .kpi-note{font-size:11px;color:#8491a5;margin-top:5px}
+.report-kpi.green .kpi-value{color:#07834c}.report-kpi.orange .kpi-value{color:#d15b00}.report-kpi.blue .kpi-value{color:#245fe8}.report-kpi.purple .kpi-value{color:#7651c9}
+.report-table-panel{background:#fff;border:1px solid #dce5f2;border-radius:15px;overflow:hidden}
+.report-table-head{padding:17px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e5ebf3}
+.report-table-head h3{font-size:15px;margin:0;color:#17243b}
+.report-table-head p{font-size:12px;color:#7b8799;margin:5px 0 0}
+.report-table-wrap{overflow:auto}
+.report-table{width:100%;border-collapse:separate;border-spacing:0;min-width:920px}
+.report-table th{background:#edf3ff;color:#243b63;font-size:12px;font-weight:800;padding:14px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #dce5f2}
+.report-table td{padding:14px 12px;border-bottom:1px solid #e7edf5;font-size:13px;color:#23334e;white-space:nowrap}
+.report-table tbody tr:hover{background:#f8faff}
+.report-table tr:last-child td{border-bottom:0}
+.report-table .num{text-align:center;font-weight:800;font-size:19px;color:#14233d}
+.report-table .paid{color:#07834c}.report-table .unpaid{color:#d15b00}.report-table .rate{text-align:right;font-weight:850;font-size:18px;color:#14233d}
+.report-table tfoot td{background:#f5f8fd;font-weight:850;border-top:2px solid #dce5f2}
+.report-progress{height:7px;width:76px;background:#edf0f5;border-radius:20px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.report-progress span{height:100%;display:block;background:#16a36a;border-radius:20px}
+.report-empty{text-align:center!important;padding:34px!important;color:#8793a6!important}
+.report-toolbar{display:flex;gap:8px}
+.report-toolbar button{border:1px solid #d5dfed;background:#fff;color:#40516d;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
+.report-range-note{font-size:12px;color:#6e7d93;margin-top:12px}
+@media(max-width:900px){.report-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-actions{grid-column:1/-1}.report-actions .btn{flex:1}.report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.report-filter-grid{grid-template-columns:1fr}.report-summary{gap:8px}.report-kpi{padding:12px}.report-kpi .kpi-value{font-size:23px}.report-table-head{align-items:flex-start;flex-direction:column}}
+@media print{.sidebar,.topbar,.report-filter,.report-toolbar,footer{display:none!important}.main-area{margin:0!important}.page-content{padding:0!important}.report-table-panel,.report-kpi{box-shadow:none;break-inside:avoid}.report-table{min-width:0}.report-table th,.report-table td{font-size:10px;padding:7px}}
+</style>
+<section class="report-page">
+  <div class="report-filter">
+    <div class="report-period" role="group" aria-label="Kiểu báo cáo">
+      <a href="{{ url_for('reports', period='week', ref_date=ref_date.isoformat(), tuition_month=month) }}" class="{{ 'active' if period == 'week' else '' }}">Theo tuần</a>
+      <a href="{{ url_for('reports', period='month', ref_date=ref_date.isoformat(), tuition_month=month) }}" class="{{ 'active' if period == 'month' else '' }}">Theo tháng</a>
+      <a href="{{ url_for('reports', period='year', ref_date=ref_date.isoformat(), tuition_month=month) }}" class="{{ 'active' if period == 'year' else '' }}">Theo năm</a>
+    </div>
+    <form method="get" id="reportFilterForm">
+      <input type="hidden" name="period" value="{{ period }}">
+      <div class="report-filter-grid">
+        <div class="report-field">
+          <label for="tuition_month">Tháng học phí</label>
+          <input id="tuition_month" type="month" name="tuition_month" value="{{ month }}" required>
+        </div>
+        <div class="report-field">
+          <label for="start_date">Từ ngày đóng</label>
+          <input id="start_date" type="date" name="start_date" value="{{ start_date.isoformat() }}" required>
+        </div>
+        <div class="report-field">
+          <label for="end_date">Đến ngày đóng</label>
+          <input id="end_date" type="date" name="end_date" value="{{ end_date.isoformat() }}" required>
+        </div>
+        <div class="report-actions">
+          <button class="btn primary" type="submit">Xem báo cáo</button>
+          <button class="btn secondary" type="button" onclick="window.print()">In báo cáo</button>
+        </div>
+      </div>
+      <p class="report-range-note">Báo cáo đang thống kê học phí tháng {{ '%02d'|format(month[5:7]|int) }}/{{ month[:4] }} với các khoản thu từ {{ start_date.strftime('%d/%m/%Y') }} đến {{ end_date.strftime('%d/%m/%Y') }}.</p>
+    </form>
+  </div>
+
+  <div class="report-summary">
+    <div class="report-kpi blue"><div class="kpi-label">TỔNG SĨ SỐ</div><div class="kpi-value">{{ roster_count }}</div><div class="kpi-note">Học sinh được tính học phí kỳ này</div></div>
+    <div class="report-kpi green"><div class="kpi-label">HỌC SINH ĐÃ ĐÓNG HP</div><div class="kpi-value">{{ paid_count }}</div><div class="kpi-note">Đã xác nhận trong khoảng ngày chọn</div></div>
+    <div class="report-kpi orange"><div class="kpi-label">HỌC SINH CHƯA ĐÓNG HP</div><div class="kpi-value">{{ unpaid_count }}</div><div class="kpi-note">Còn lại trong sĩ số tính học phí</div></div>
+    <div class="report-kpi purple"><div class="kpi-label">TỶ LỆ THU</div><div class="kpi-value">{{ '%.1f'|format(overall_rate) }}%</div><div class="kpi-note">Tổng đã đóng / tổng sĩ số</div></div>
+  </div>
+
+  <section class="report-table-panel">
+    <div class="report-table-head">
+      <div><h3>CHI TIẾT HỌC PHÍ THEO LỚP</h3><p>{{ report_rows|length }} lớp · Tổng tiền đã thu: <b>{{ "{:,.0f}".format(paid_total).replace(",", ".") }} đ</b></p></div>
+      <div class="report-toolbar"><button type="button" onclick="window.print()">In / Lưu PDF</button></div>
+    </div>
+    <div class="report-table-wrap">
+      <table class="report-table">
+        <thead><tr><th>STT</th><th>Khối</th><th>Môn</th><th>Mã lớp</th><th>Giáo viên</th><th style="text-align:center">Sĩ số</th><th style="text-align:center">Học sinh đã đóng HP</th><th style="text-align:center">Học sinh chưa đóng HP</th><th style="text-align:right">Tỷ lệ %</th></tr></thead>
+        <tbody>
+        {% for r in report_rows %}
+          <tr>
+            <td>{{ loop.index }}</td><td>{{ r.classroom.grade or '—' }}</td><td>{{ r.classroom.subject or '—' }}</td>
+            <td><b>{{ r.classroom.code }}</b></td><td>{{ r.classroom.teacher_name or '—' }}</td>
+            <td class="num">{{ r.roster }}</td><td class="num paid">{{ r.paid }}</td><td class="num unpaid">{{ r.unpaid }}</td>
+            <td class="rate"><span class="report-progress"><span style="width:{{ [r.rate,100]|min }}%"></span></span>{{ '%.1f'|format(r.rate) }}%</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="report-empty">Không có dữ liệu lớp học phù hợp trong kỳ báo cáo.</td></tr>
+        {% endfor %}
+        </tbody>
+        {% if report_rows %}<tfoot><tr><td colspan="5">TỔNG CỘNG</td><td class="num">{{ roster_count }}</td><td class="num paid">{{ paid_count }}</td><td class="num unpaid">{{ unpaid_count }}</td><td class="rate">{{ '%.1f'|format(overall_rate) }}%</td></tr></tfoot>{% endif %}
+      </table>
+    </div>
+  </section>
+</section>
+<script>
+(()=> {
+  const form=document.getElementById('reportFilterForm');
+  const start=document.getElementById('start_date');
+  const end=document.getElementById('end_date');
+  const month=document.getElementById('tuition_month');
+  // Không tự thay đổi ngày người dùng đã chọn; tháng học phí độc lập với ngày thu.
+  form?.addEventListener('submit',e=>{
+    if(start.value && end.value && end.value < start.value){
+      e.preventDefault(); alert('Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.');
+    }
+  });
+})();
+</script>
+{% endblock %}

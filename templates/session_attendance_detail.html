@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <h1>Điểm danh buổi học</h1>
+  <p>
+    {{ meeting.class_name_snapshot }}
+    · {{ meeting.meeting_date.strftime("%d/%m/%Y") }}
+    · {{ meeting.start_time }} – {{ meeting.end_time }}
+  </p>
+  <p>
+    Giáo viên: {{ meeting.teacher_name_snapshot or "Chưa phân công" }}
+    {% if meeting.room_snapshot %} · Phòng: {{ meeting.room_snapshot }}{% endif %}
+  </p>
+</div>
+
+<p>
+  <a href="{{ url_for('session_attendance_list', date=meeting.meeting_date.isoformat()) }}">
+    ← Quay lại danh sách buổi học
+  </a>
+</p>
+
+{% if roster %}
+<form method="post"
+      action="{{ url_for('session_attendance_save', meeting_id=meeting.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div style="overflow-x:auto;">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>STT</th>
+        <th>Mã học sinh</th>
+        <th>Họ và tên</th>
+        <th>Trạng thái</th>
+        <th>Ghi chú</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for item in roster %}
+      {% set attendance = attendance_by_roster.get(item.id) %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ item.student_code_snapshot }}</td>
+        <td>{{ item.student_name_snapshot }}</td>
+        <td>
+          <select name="status_{{ item.id }}" required>
+            {% for status in allowed_statuses %}
+              <option value="{{ status }}"
+                {% if (attendance.status if attendance else "Có mặt") == status %}selected{% endif %}>
+                {{ status }}
+              </option>
+            {% endfor %}
+          </select>
+        </td>
+        <td>
+          <input type="text" name="note_{{ item.id }}"
+                 maxlength="250"
+                 value="{{ attendance.note if attendance else '' }}"
+                 placeholder="Ghi chú (nếu có)">
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <button type="submit" class="btn btn-primary">Lưu điểm danh</button>
+</form>
+{% else %}
+<p>Buổi học này chưa có danh sách học sinh.</p>
+{% endif %}
+{% endblock %}

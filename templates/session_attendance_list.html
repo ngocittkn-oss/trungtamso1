@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header">
+  <h1>Điểm danh theo buổi học</h1>
+  <p>Chọn ngày để xem các buổi học đã được tạo.</p>
+</div>
+
+<form method="get" action="{{ url_for('session_attendance_list') }}"
+      class="form-inline" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:18px 0;">
+  <label>
+    <span>Ngày học</span><br>
+    <input type="date" name="date" value="{{ selected_date.isoformat() }}">
+  </label>
+  <button type="submit" class="btn btn-primary">Xem buổi học</button>
+</form>
+
+{% if meetings %}
+<div style="overflow-x:auto;">
+<table class="table">
+  <thead>
+    <tr>
+      <th>Thời gian</th>
+      <th>Lớp</th>
+      <th>Môn học</th>
+      <th>Giáo viên</th>
+      <th>Phòng</th>
+      <th>Trạng thái</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for meeting in meetings %}
+    <tr>
+      <td>{{ meeting.start_time }} – {{ meeting.end_time }}</td>
+      <td>{{ meeting.class_name_snapshot }}</td>
+      <td>{{ meeting.subject_snapshot or "—" }}</td>
+      <td>{{ meeting.teacher_name_snapshot or "Chưa phân công" }}</td>
+      <td>{{ meeting.room_snapshot or "—" }}</td>
+      <td>{{ meeting.status }}</td>
+      <td>
+        <a href="{{ url_for('session_attendance_detail', meeting_id=meeting.id) }}">
+          Mở điểm danh
+        </a>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Chưa có buổi học nào được tạo hoặc bạn không được phân quyền xem buổi học trong ngày này.</p>
+{% endif %}
+{% endblock %}

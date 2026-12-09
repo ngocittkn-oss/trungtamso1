@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập · EDU CENTER{% endblock %}
+{% block public_content %}
+<div class="login-wrap"><div class="login-card"><img class="login-brand-logo" src="{{ url_for('static', filename='logo-hoc-tien-bo.png') }}" alt="Logo Học Tiến Bộ"><p class="eyebrow">HỆ THỐNG TRUNG TÂM SỐ 1</p><h1>Chào mừng trở lại</h1><p class="muted">Đăng nhập để quản lý hoạt động trung tâm.</p>
+<form method="post" class="stack"><label>Tên đăng nhập<input name="username" required autocomplete="username" placeholder="Ví dụ: admin"></label><label>Mật khẩu<input name="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"></label><button class="btn primary full">Đăng nhập hệ thống →</button></form><p class="login-note">Bản thử nghiệm nội bộ · Không chia sẻ tài khoản.</p></div></div>
+{% endblock %}

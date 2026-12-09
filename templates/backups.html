@@ -1,0 +1,176 @@
+﻿{% extends "base.html" %}
+{% block title %}Sao lưu dữ liệu{% endblock %}
+{% block page_title %}Sao lưu dữ liệu{% endblock %}
+
+{% block content %}
+<div class="panel" style="max-width: 960px; padding: 24px 28px;">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+        <div>
+            <h3 style="margin:0 0 6px;">Sao lưu &amp; khôi phục dữ liệu</h3>
+            <p class="muted" style="margin:0;line-height:1.5;">
+                Hỗ trợ sao lưu nén dung lượng cao cho SQLite (<code>.db.gz</code>) và PostgreSQL (<code>.dump</code>), kèm mã kiểm tra SHA-256 và bản dự phòng an toàn trước khi khôi phục.
+            </p>
+        </div>
+        <span class="status status-blue" style="font-weight:700;">
+            CSDL: {{ engine_label or 'SQLite' }}{% if db_size_mb is defined %} · {{ db_size_mb }} MB{% endif %}
+        </span>
+    </div>
+
+    {% if db_stats is defined %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:22px;">
+        <div class="panel" style="padding:12px 14px;margin:0;">
+            <small class="muted">Học sinh</small>
+            <div style="font-size:20px;font-weight:800;">{{ db_stats.students }}</div>
+        </div>
+        <div class="panel" style="padding:12px 14px;margin:0;">
+            <small class="muted">Lớp học</small>
+            <div style="font-size:20px;font-weight:800;">{{ db_stats.classes }}</div>
+        </div>
+        <div class="panel" style="padding:12px 14px;margin:0;">
+            <small class="muted">Bản ghi học phí</small>
+            <div style="font-size:20px;font-weight:800;">{{ db_stats.payments }}</div>
+        </div>
+        <div class="panel" style="padding:12px 14px;margin:0;">
+            <small class="muted">Lượt điểm danh</small>
+            <div style="font-size:20px;font-weight:800;">{{ db_stats.attendances }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div style="padding-bottom:20px;border-bottom:1px solid var(--border-color, #e2e8f0);">
+        <h3 style="margin:0 0 8px;">1. Tạo bản sao lưu mới</h3>
+        <p class="muted" style="margin:0 0 14px;line-height:1.6;">
+            Kiểm tra toàn vẹn dữ liệu trước khi tạo bản sao lưu, lưu một bản vào kho <code>backups/</code> và tải tệp về máy tính.
+        </p>
+        <form method="post"
+              onsubmit="return confirm('Bạn muốn bắt đầu sao lưu toàn bộ dữ liệu hiện tại?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn primary" type="submit"
+                    style="min-height: 44px; padding: 10px 22px;">
+                ↓ Tạo bản sao lưu
+            </button>
+        </form>
+    </div>
+
+    <div style="margin-top:20px;padding-bottom:20px;border-bottom:1px solid var(--border-color, #e2e8f0);">
+        <h3 style="margin:0 0 8px;">2. Kiểm tra môi trường sao lưu</h3>
+        <p class="muted" style="margin:0 0 14px;line-height:1.6;">
+            Kiểm tra tình trạng cơ sở dữ liệu và sự hiện diện của công cụ <code>pg_dump</code>, <code>pg_restore</code> trên máy chủ.
+        </p>
+        <form method="post" action="{{ url_for('backup_diagnostics') }}">
+            <input type="hidden" name="csrf_token" value="{{ diagnostics_csrf_token }}">
+            <button class="btn secondary" type="submit"
+                    style="min-height: 40px; padding: 8px 18px;">
+                ✓ Kiểm tra công cụ sao lưu
+            </button>
+        </form>
+    </div>
+
+    <div style="margin-top:20px;padding-bottom:20px;border-bottom:1px solid var(--border-color, #e2e8f0);">
+        <h3 style="margin:0 0 8px;">3. Kiểm tra tính toàn vẹn tệp sao lưu</h3>
+        <p class="muted" style="margin:0 0 14px;line-height:1.6;">
+            Chọn tệp <code>.db.gz</code>, <code>.db</code> hoặc <code>.dump</code> (tối đa {{ max_backup_mb or 500 }} MB) để kiểm tra cấu trúc và đếm dữ liệu bên trong mà chưa ghi đè hệ thống.
+        </p>
+        <form method="post"
+              action="{{ url_for('backup_validate') }}"
+              enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ validate_csrf_token }}">
+            <input type="file"
+                   name="backup_file"
+                   accept=".db.gz,.db,.dump"
+                   required
+                   style="display: block; width: 100%; margin-bottom: 14px;">
+            <button class="btn secondary" type="submit"
+                    style="min-height: 40px; padding: 8px 18px;">
+                ✓ Kiểm tra tệp sao lưu
+            </button>
+        </form>
+    </div>
+
+    {% if saved_backups is defined %}
+    <div style="margin-top:20px;padding-bottom:20px;border-bottom:1px solid var(--border-color, #e2e8f0);">
+        <h3 style="margin:0 0 8px;">4. Kho bản sao lưu trên máy chủ</h3>
+        <p class="muted" style="margin:0 0 12px;line-height:1.5;">
+            Danh sách các tệp sao lưu đã lưu trong thư mục <code>backups/</code>.
+        </p>
+        <div class="table-wrap" style="overflow-x:auto;">
+            <table class="table" style="width:100%;border-collapse:collapse;font-size:13.5px;">
+                <thead>
+                    <tr>
+                        <th class="col-stt">STT</th>
+                        <th>Tên tệp</th>
+                        <th>Loại</th>
+                        <th>Dung lượng</th>
+                        <th>Thời gian</th>
+                        <th>SHA-256</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in saved_backups %}
+                    <tr>
+                        <td class="col-stt" style="text-align:center;font-weight:700;">{{ loop.index }}</td>
+                        <td><b>{{ item.filename }}</b></td>
+                        <td style="white-space:nowrap;">{{ item.engine }}</td>
+                        <td style="white-space:nowrap;">{{ item.size_mb }} MB</td>
+                        <td style="white-space:nowrap;">{{ item.created_at }}</td>
+                        <td style="font-family:monospace;font-size:12px;">{{ item.sha256[:12] if item.sha256 else '—' }}</td>
+                        <td style="white-space:nowrap;">
+                            <div style="display:inline-flex;gap:6px;">
+                                <a class="btn tiny secondary" href="{{ url_for('backup_download', filename=item.filename) }}">Tải</a>
+                                <form method="post"
+                                      action="{{ url_for('backup_delete', filename=item.filename) }}"
+                                      onsubmit="return confirm('Xóa bản sao lưu {{ item.filename|e }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ manage_csrf_token }}">
+                                    <button class="btn tiny danger" type="submit">Xóa</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="empty" style="padding:18px;text-align:center;">Chưa có bản sao lưu nào trong thư mục backups/.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if restore_csrf_token is defined %}
+    <div style="margin-top:20px;">
+        <h3 style="margin:0 0 8px;">5. Khôi phục dữ liệu SQLite từ tệp sao lưu</h3>
+        <p class="muted" style="margin:0 0 14px;line-height:1.6;">
+            Hệ thống sẽ tự động tạo bản sao lưu dự phòng (<code>pre_restore_...</code>) trước khi khôi phục. Nhập chính xác <b>KHOI PHUC DU LIEU</b> để thực hiện.
+        </p>
+        <form method="post"
+              action="{{ url_for('backup_restore') }}"
+              enctype="multipart/form-data"
+              onsubmit="return confirm('Xác nhận khôi phục cơ sở dữ liệu từ tệp đã chọn?');">
+            <input type="hidden" name="csrf_token" value="{{ restore_csrf_token }}">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px;">
+                <div>
+                    <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">Chọn tệp (.db.gz hoặc .db)</label>
+                    <input type="file" name="backup_file" accept=".db.gz,.db" required style="display:block;width:100%;">
+                </div>
+                <div>
+                    <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:4px;">Mã xác nhận (KHOI PHUC DU LIEU)</label>
+                    <input type="text" name="confirm_text" placeholder="KHOI PHUC DU LIEU" required class="form-control">
+                </div>
+            </div>
+            <button class="btn danger" type="submit"
+                    style="min-height: 42px; padding: 9px 20px;">
+                ↺ Khôi phục dữ liệu
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <p class="muted" style="margin: 20px 0 0; font-size: 13px; line-height: 1.6;">
+        <b>Lưu ý:</b> File sao lưu chứa toàn bộ dữ liệu trung tâm.
+        Hãy lưu giữ ở nơi an toàn và không chia sẻ cho người không có thẩm quyền.
+    </p>
+</div>
+{% endblock %}

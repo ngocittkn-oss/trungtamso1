@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Tổng quan · Trung tâm Số 1{% endblock %}
+{% block page_title %}Tổng quan{% endblock %}
+{% block content %}
+<div class="dashboard-heading"><div><div class="heading-title"><span class="heading-home">⌂</span><div><h2>Tình hình hoạt động trung tâm</h2><p>Thống kê tổng hợp tháng {{ current_month }}</p></div></div></div></div>
+<div class="stats-grid dashboard-stats">
+  <div class="stat-card stat-blue"><div class="stat-top"><span>Tổng học sinh đang học</span><span class="stat-icon blue">♟</span></div><div class="stat-number">{{ active_students }}</div><div class="stat-foot">● Đang theo học tại trung tâm</div></div>
+  <div class="stat-card stat-green"><div class="stat-top"><span>Lớp đang hoạt động</span><span class="stat-icon green">▤</span></div><div class="stat-number">{{ active_classes }}</div><div class="stat-foot">Các lớp đang mở</div></div>
+  <div class="stat-card stat-purple"><div class="stat-top"><span>Giáo viên đang dạy</span><span class="stat-icon purple">♙</span></div><div class="stat-number">{{ teacher_count }}</div><div class="stat-foot">Đội ngũ giáo viên hiện tại</div></div>
+  <div class="stat-card stat-cyan"><div class="stat-top"><span>Đã đóng đủ học phí tháng này</span><span class="stat-icon cyan">₫</span></div><div class="stat-number">{{ paid_count }}</div><div class="stat-foot">Học sinh đã hoàn tất học phí</div></div>
+  <div class="stat-card stat-red"><div class="stat-top"><span>Chưa thanh toán học phí tháng này</span><span class="stat-icon red">◷</span></div><div class="stat-number">{{ unpaid_count }}</div><div class="stat-foot">Chưa có khoản thu hoặc chưa thanh toán</div></div>
+  <div class="stat-card stat-cyan"><div class="stat-top"><span>Số tiền phải thu</span><span class="stat-icon cyan">◒</span></div><div class="stat-number">{{ "{:,.0f}".format(due_total).replace(",", ".") }}</div><div class="stat-foot">Tổng phải thu học phí tháng này</div></div>
+  <div class="stat-card stat-violet"><div class="stat-top"><span>Tiền thực thu tháng này</span><span class="stat-icon violet">₫</span></div><div class="stat-number">{{ "{:,.0f}".format(paid_total).replace(",", ".") }}</div><div class="stat-foot">Bao gồm cả khoản thu một phần</div></div>
+  <div class="stat-card stat-violet"><div class="stat-top"><span>Đã đóng nợ tháng cũ trong tháng này</span><span class="stat-icon violet">▤</span></div><div class="stat-number">{{ old_debt_paid }}</div><div class="stat-foot">Thanh toán nợ cũ</div></div>
+  <div class="stat-card stat-pink"><div class="stat-top"><span>Học sinh mới tháng này</span><span class="stat-icon pink">＋</span></div><div class="stat-number">{{ new_students_month }}</div><div class="stat-foot">Hồ sơ được tạo trong tháng</div></div>
+  <div class="stat-card stat-orange"><div class="stat-top"><span>Học sinh nghỉ tháng này</span><span class="stat-icon orange">↘</span></div><div class="stat-number">{{ stopped_month }}</div><div class="stat-foot">Tổng hồ sơ đã nghỉ: {{ stopped_students }}</div></div>
+</div>
+
+<section class="panel trend-panel">
+  <div class="panel-heading">
+    <div class="section-title">
+      <span class="section-icon">▥</span>
+      <div>
+        <h3>Biến động sĩ số</h3>
+        <p class="muted">{{ trend_title }}</p>
+      </div>
+    </div>
+    <div class="trend-period-switch">
+      <a class="trend-period-btn {% if trend_period == 'day' %}active{% endif %}"
+         href="{{ url_for('dashboard', trend_period='day') }}">Theo ngày</a>
+      <a class="trend-period-btn {% if trend_period == 'week' %}active{% endif %}"
+         href="{{ url_for('dashboard', trend_period='week') }}">Theo tuần</a>
+      <a class="trend-period-btn {% if trend_period == 'month' %}active{% endif %}"
+         href="{{ url_for('dashboard', trend_period='month') }}">Theo tháng</a>
+    </div>
+  </div>
+
+  <div class="trend-chart" role="img"
+       aria-label="Biểu đồ học sinh mới và học sinh nghỉ">
+    <div class="chart-y-labels">
+      <span>{{ max_trend }}</span>
+      <span>{{ (max_trend * 0.66)|round|int }}</span>
+      <span>{{ (max_trend * 0.33)|round|int }}</span>
+      <span>0</span>
+    </div>
+
+    <div class="chart-plot">
+      <div class="chart-gridlines">
+        <i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="chart-bars">
+        {% for item in trend %}
+        <div class="chart-day"
+             title="{{ item.label }}: {{ item.new }} học sinh mới, {{ item.stopped }} học sinh nghỉ">
+          <div class="bar-area">
+            <div class="trend-bar-pair">
+              <div class="trend-bar-new"
+                   style="height:{{ item.new / max_trend * 100 }}%"></div>
+              <div class="trend-bar-stopped"
+                   style="height:{{ item.stopped / max_trend * 100 }}%"></div>
+            </div>
+          </div>
+          <span class="day-label">{{ item.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-legend">
+    <span><i class="legend-dot"></i> Học sinh mới</span>
+    <span><i class="legend-dot legend-dot-stopped"></i> Học sinh nghỉ</span>
+    <span class="chart-note">Dữ liệu theo ngày nhập học và ngày nghỉ đã lưu</span>
+  </div>
+</section>
+
+<div class="dashboard-bottom-grid">
+  <section class="panel breakdown-panel"><div class="panel-heading"><div class="section-title"><span class="section-icon">▦</span><div><h3>Sĩ số theo khối</h3><p class="muted">Học sinh đang học</p></div></div><span class="mini-total">{{ active_students }} HS</span></div>
+  {% set grade_max = (grades|map(attribute=1)|list|max) if grades else 1 %}
+  {% for grade, count in grades %}<div class="breakdown-row"><span class="breakdown-name">{{ grade }}</span><div class="breakdown-track"><span style="width:{{ count / grade_max * 100 }}%"></span></div><b>{{ count }}</b></div>{% else %}<p class="empty">Chưa có dữ liệu sĩ số theo khối.</p>{% endfor %}
+  </section>
+  <section class="panel breakdown-panel"><div class="panel-heading"><div class="section-title"><span class="section-icon">▣</span><div><h3>Sĩ số theo môn</h3><p class="muted">Theo lớp đang có học sinh</p></div></div></div>
+  {% set subject_max = (subjects|map(attribute=1)|list|max) if subjects else 1 %}
+  {% for subject, count in subjects %}<div class="breakdown-row"><span class="breakdown-name">{{ subject }}</span><div class="breakdown-track"><span style="width:{{ count / subject_max * 100 }}%"></span></div><b>{{ count }}</b></div>{% else %}<p class="empty">Chưa có dữ liệu sĩ số theo môn.</p>{% endfor %}
+  </section>
+</div>
+<div class="notice"><b>Lưu ý:</b> Số liệu được tính từ hồ sơ đang học đủ điều kiện tính trong tháng. Học sinh vào từ ngày 26 được tính từ tháng kế tiếp. Học phí được phân loại theo số tiền thực thu: chưa thu, thu một phần hoặc đã thu đủ; tiền thực thu bao gồm cả khoản thu một phần.</div>
+{% endblock %}

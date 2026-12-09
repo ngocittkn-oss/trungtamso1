@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Sửa giáo viên' if teacher else 'Thêm giáo viên' }} · EDU CENTER{% endblock %}
+{% block page_title %}{{ 'CẬP NHẬT THÔNG TIN GIÁO VIÊN' if teacher else 'THÊM GIÁO VIÊN MỚI' }}{% endblock %}
+
+{% block content %}
+<style>
+  .tf-wrapper {
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  .tf-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+    overflow: hidden;
+    font-family: "Segoe UI", Inter, Arial, sans-serif;
+  }
+  .tf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 26px;
+    background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .tf-header h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 850;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .tf-header p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #64748b;
+    font-weight: 500;
+  }
+  .tf-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .tf-body {
+    padding: 24px 26px;
+  }
+  .tf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 22px;
+  }
+  .tf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .tf-field.full-width {
+    grid-column: 1 / -1;
+  }
+  .tf-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13.5px;
+    font-weight: 750;
+    color: #1e293b;
+  }
+  .tf-req {
+    color: #dc2626;
+    font-weight: 800;
+  }
+  .tf-input,
+  .tf-select,
+  .tf-textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0f172a;
+    font-family: "Segoe UI", Inter, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  .tf-input,
+  .tf-select {
+    height: 42px;
+    padding: 0 13px;
+  }
+  .tf-textarea {
+    min-height: 92px;
+    padding: 11px 13px;
+    resize: vertical;
+    line-height: 1.45;
+  }
+  .tf-input::placeholder,
+  .tf-textarea::placeholder {
+    color: #94a3b8;
+  }
+  .tf-input:focus,
+  .tf-select:focus,
+  .tf-textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+  .tf-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 26px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+  }
+  .tf-footer .btn {
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 750;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  body.theme-dark .tf-card {
+    background: #111c2e;
+    border-color: #26364d;
+  }
+  body.theme-dark .tf-header,
+  body.theme-dark .tf-footer {
+    background: #162338;
+    border-color: #26364d;
+  }
+  body.theme-dark .tf-header h2,
+  body.theme-dark .tf-label {
+    color: #f1f5f9;
+  }
+  body.theme-dark .tf-header p {
+    color: #94a3b8;
+  }
+  body.theme-dark .tf-badge {
+    background: #1e3a5f;
+    color: #93c5fd;
+  }
+  body.theme-dark .tf-input,
+  body.theme-dark .tf-select,
+  body.theme-dark .tf-textarea {
+    background: #0d1728;
+    border-color: #334155;
+    color: #f8fafc;
+  }
+
+  @media (max-width: 720px) {
+    .tf-header {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 16px 18px;
+    }
+    .tf-body {
+      padding: 18px;
+    }
+    .tf-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .tf-footer {
+      padding: 14px 18px;
+      flex-wrap: wrap;
+    }
+  }
+</style>
+
+<div class="tf-wrapper">
+  <form method="post" class="tf-card">
+    <div class="tf-header">
+      <div>
+        <h2>{{ 'Chỉnh sửa hồ sơ giáo viên' if teacher else 'Thông tin hồ sơ giáo viên' }}</h2>
+        <p>Vui lòng kiểm tra kỹ mã giáo viên, môn giảng dạy và trạng thái trước khi lưu.</p>
+      </div>
+      <span class="tf-badge">{{ teacher.code if teacher else 'HỒ SƠ MỚI' }}</span>
+    </div>
+
+    <div class="tf-body">
+      <div class="tf-grid">
+        <div class="tf-field">
+          <label class="tf-label" for="tf_code">
+            <span>Mã giáo viên</span>
+            <span class="tf-req">*</span>
+          </label>
+          <input id="tf_code" class="tf-input" name="code" required
+                 value="{{ teacher.code if teacher else '' }}"
+                 placeholder="Ví dụ: GV001">
+        </div>
+
+        <div class="tf-field">
+          <label class="tf-label" for="tf_full_name">
+            <span>Họ tên giáo viên</span>
+            <span class="tf-req">*</span>
+          </label>
+          <input id="tf_full_name" class="tf-input" name="full_name" required
+                 value="{{ teacher.full_name if teacher else '' }}"
+                 placeholder="Nhập họ và tên">
+        </div>
+
+        <div class="tf-field">
+          <label class="tf-label" for="tf_subject">
+            <span>Môn dạy</span>
+            <span class="tf-req">*</span>
+          </label>
+          <select id="tf_subject" class="tf-select" name="subject" required>
+            <option value="">-- Chọn môn đã khai báo --</option>
+            {% for s in subjects %}
+              {% set s_name = s.name if s.name is defined else s %}
+              <option value="{{ s_name }}" {% if teacher and teacher.subject == s_name %}selected{% endif %}>
+                {{ s_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="tf-field">
+          <label class="tf-label" for="tf_phone">
+            <span>Số điện thoại</span>
+          </label>
+          <input id="tf_phone" class="tf-input" name="phone"
+                 value="{{ teacher.phone if teacher and teacher.phone else '' }}"
+                 placeholder="Nhập số điện thoại">
+        </div>
+
+        <div class="tf-field full-width">
+          <label class="tf-label" for="tf_status">
+            <span>Trạng thái</span>
+          </label>
+          <select id="tf_status" class="tf-select" name="status">
+            <option value="Đang dạy" {% if not teacher or teacher.status == 'Đang dạy' %}selected{% endif %}>Đang dạy</option>
+            <option value="Tạm ngưng" {% if teacher and teacher.status == 'Tạm ngưng' %}selected{% endif %}>Tạm ngưng</option>
+          </select>
+        </div>
+
+        <div class="tf-field full-width">
+          <label class="tf-label" for="tf_note">
+            <span>Ghi chú</span>
+          </label>
+          <textarea id="tf_note" class="tf-textarea" name="note"
+                    placeholder="Thông tin bổ sung (nếu có)">{{ teacher.note if teacher and teacher.note else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="tf-footer">
+      <a class="btn secondary" href="{{ url_for('teachers') }}">Hủy</a>
+      <button class="btn primary" type="submit">✓ {{ 'Cập nhật giáo viên' if teacher else 'Lưu giáo viên' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

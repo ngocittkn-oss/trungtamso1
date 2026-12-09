@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Lịch học · EDU CENTER{% endblock %}
+{% block page_title %}Lịch học{% endblock %}
+{% block content %}
+<div class="schedule-heading">
+  <div><div class="schedule-kicker">ĐÀO TẠO · THỜI KHÓA BIỂU</div><h2>Lịch học toàn trung tâm</h2><p class="muted">Theo dõi nhanh lớp học, giáo viên, thời gian, phòng và cơ sở theo từng ngày.</p></div>
+  <a class="btn primary" href="{{ url_for('schedule_form') }}">＋ Thêm lịch học</a>
+</div>
+<section class="schedule-filter-panel">
+  <form class="schedule-filters" method="get" action="{{ url_for('schedules') }}">
+    <label class="schedule-filter-field"><span>Thứ / ngày học</span><select name="weekday"><option value="">Tất cả các ngày</option>{% for day in weekdays %}<option value="{{ day }}" {% if selected_day==day %}selected{% endif %}>{{ day }}</option>{% endfor %}</select></label>
+    <label class="schedule-filter-field"><span>Môn học</span><select name="subject"><option value="">Tất cả môn học</option>{% for subject in subjects %}<option value="{{ subject }}" {% if selected_subject==subject %}selected{% endif %}>{{ subject }}</option>{% endfor %}</select></label>
+    <label class="schedule-filter-field"><span>Cơ sở</span><select name="campus"><option value="">Tất cả cơ sở</option>{% for campus in campuses %}<option value="{{ campus }}" {% if selected_campus==campus %}selected{% endif %}>{{ campus }}</option>{% endfor %}</select></label>
+    <label class="schedule-filter-field schedule-search"><span>Tìm lớp / giáo viên / phòng</span><input type="search" name="q" value="{{ keyword }}" placeholder="Nhập tên lớp, giáo viên hoặc phòng..."></label>
+    <div class="schedule-filter-actions"><button class="btn primary" type="submit">⌕ Lọc lịch</button><a class="btn secondary" href="{{ url_for('schedules') }}">Đặt lại</a></div>
+  </form>
+</section>
+<div class="schedule-summary-row">
+  <div><strong>{{ schedules|length }}</strong> <span>lịch học phù hợp</span>{% if selected_day %}<span class="schedule-current-day">{{ selected_day }}</span>{% endif %}</div>
+  <div class="schedule-legend"><span><i class="legend-dot math"></i>Toán</span><span><i class="legend-dot physics"></i>Vật lý</span><span><i class="legend-dot chemistry"></i>Hóa học</span><span><i class="legend-dot english"></i>Anh văn</span><span><i class="legend-dot other"></i>Môn khác</span></div>
+</div>
+
+{% if teacher_summaries %}
+<section class="panel" style="padding:16px 18px;margin-bottom:16px;border-radius:14px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+    <div>
+      <h3 style="margin:0;font-size:16px;font-weight:800;">LỊCH HỌC TỔNG HỢP THEO GIÁO VIÊN</h3>
+      <small class="muted">Bấm vào tên giáo viên để xem chi tiết toàn bộ các lớp Khối 12, Khối 11, Khối 10... và lịch từng buổi trong tuần.</small>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      {% for ts in teacher_summaries %}
+      {% set is_selected_tab = (active_teacher_focus == ts.teacher_name) or (teacher_summaries|length == 1 and not active_teacher_focus) %}
+      <button type="button"
+              class="btn tiny {% if is_selected_tab %}primary{% else %}secondary{% endif %} js-teacher-tab"
+              data-teacher-target="{{ ts.teacher_name|e }}">
+        {{ ts.teacher_name }} ({{ ts.class_count }} lớp · {{ ts.total_sessions }} buổi)
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for ts in teacher_summaries %}
+  {% set is_open = (active_teacher_focus == ts.teacher_name) or (teacher_summaries|length == 1 and not active_teacher_focus) %}
+  <div class="js-teacher-panel" data-teacher-panel="{{ ts.teacher_name|e }}"
+       style="border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-top:10px;{% if not is_open %}display:none;{% endif %}">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div>
+        <strong style="font-size:15px;">Giáo viên: {{ ts.teacher_name }}</strong>
+        <span class="muted" style="margin-left:8px;font-size:12.5px;">· {{ ts.class_count }} lớp · {{ ts.total_sessions }} buổi/tuần</span>
+      </div>
+      <button type="button" class="btn tiny secondary" onclick="window.print()">In / Lưu PDF lịch GV</button>
+    </div>
+
+    <div class="table-wrap" style="overflow-x:auto;">
+      <table class="table" style="width:100%;border-collapse:collapse;font-size:13.5px;">
+        <thead>
+          <tr>
+            <th class="col-stt">STT</th>
+            <th>KHỐI</th>
+            <th>LỚP HỌC</th>
+            <th>MÔN</th>
+            <th>LỊCH HỌC CHI TIẾT TRONG TUẦN</th>
+            <th>SỐ BUỔI</th>
+            <th>THAO TÁC</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c_item in ts.classes %}
+          <tr>
+            <td class="col-stt" style="text-align:center;font-weight:700;">{{ loop.index }}</td>
+            <td style="white-space:nowrap;"><b>{{ c_item.grade or '—' }}</b></td>
+            <td>
+              <b>{{ c_item.class_code or c_item.class_name }}</b>
+              {% if c_item.class_code and c_item.class_name %}
+              <div class="muted" style="font-size:12px;">{{ c_item.class_name }}</div>
+              {% endif %}
+            </td>
+            <td style="white-space:nowrap;">{{ c_item.subject }}</td>
+            <td>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                {% for s_item in c_item.sessions %}
+                <span style="display:inline-block;padding:4px 8px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12.5px;font-weight:600;">
+                  {{ s_item.weekday }}: {{ s_item.start_time }}–{{ s_item.end_time }}
+                  {% if s_item.campus or s_item.room %}
+                  <span style="color:#475569;font-weight:500;">({{ s_item.campus }}{% if s_item.room %} · {{ s_item.room }}{% endif %})</span>
+                  {% endif %}
+                </span>
+                {% endfor %}
+              </div>
+            </td>
+            <td style="text-align:center;font-weight:700;white-space:nowrap;">{{ c_item.sessions|length }} buổi</td>
+            <td style="white-space:nowrap;">
+              <a class="btn tiny secondary" href="{{ url_for('schedule_form', schedule_id=c_item.schedule_id) }}">Sửa lịch</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+<script>
+(function(){
+  const tabs = document.querySelectorAll(".js-teacher-tab");
+  const panels = document.querySelectorAll(".js-teacher-panel");
+  if (!tabs.length || !panels.length) return;
+
+  function selectTeacher(name) {
+    tabs.forEach(btn => {
+      const active = btn.dataset.teacherTarget === name;
+      btn.classList.toggle("primary", active);
+      btn.classList.toggle("secondary", !active);
+    });
+    panels.forEach(panel => {
+      panel.style.display = (panel.dataset.teacherPanel === name) ? "" : "none";
+    });
+  }
+
+  tabs.forEach(btn => {
+    btn.addEventListener("click", () => selectTeacher(btn.dataset.teacherTarget));
+  });
+})();
+</script>
+{% endif %}
+
+{% if schedules %}
+<div class="schedule-card-list">
+{% for s in schedules %}
+  {% set parent = s.schedule %}
+  {% set subject_lower = parent.subject|lower %}
+  {% if 'toán' in subject_lower or 'toan' in subject_lower %}{% set theme = 'math' %}
+  {% elif 'lý' in subject_lower or 'ly' in subject_lower or 'vật' in subject_lower %}{% set theme = 'physics' %}
+  {% elif 'hóa' in subject_lower or 'hoa' in subject_lower %}{% set theme = 'chemistry' %}
+  {% elif 'anh' in subject_lower or 'english' in subject_lower %}{% set theme = 'english' %}
+  {% elif 'sinh' in subject_lower %}{% set theme = 'biology' %}
+  {% else %}{% set theme = 'other' %}{% endif %}
+  <article class="schedule-card subject-{{ theme }}">
+    <div class="schedule-time-column"><span class="schedule-day">{{ s.weekday }}</span><strong>{{ s.start_time }}</strong><span class="schedule-time-line"></span><strong>{{ s.end_time }}</strong></div>
+    <div class="schedule-card-main">
+      <div class="schedule-card-top"><span class="subject-tag">{{ parent.subject }}</span><span class="schedule-campus">⌖ {{ s.campus or 'Chưa xác định' }}</span></div>
+      <h3>{{ parent.class_name }}</h3>
+      <div class="schedule-details">
+        <span><b>Giáo viên</b>{{ parent.teacher_name }}</span>
+        <span><b>Phòng học</b>{{ s.room or 'Chưa xếp phòng' }}</span>
+        <span><b>Cơ sở</b>{{ s.campus or 'Chưa xác định' }}</span>
+      </div>
+      {% if s.note %}<p class="schedule-note">{{ s.note }}</p>{% endif %}
+    </div>
+    <div class="schedule-card-actions"><a class="btn secondary tiny" href="{{ url_for('schedule_form', schedule_id=parent.id) }}">Sửa</a><form method="post" action="{{ url_for('schedule_delete', schedule_id=parent.id) }}" onsubmit="return confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch học lớp {{ parent.class_name|e }}?')"><button class="btn danger tiny" type="submit">Xóa</button></form></div>
+  </article>
+{% endfor %}
+</div>
+{% else %}
+<section class="panel schedule-empty"><div class="schedule-empty-icon">▦</div><h3>Chưa tìm thấy lịch học</h3><p>Thử thay đổi bộ lọc hoặc chọn “Đặt lại” để xem toàn bộ thời khóa biểu.</p><a class="btn secondary" href="{{ url_for('schedules') }}">Xem tất cả lịch</a></section>
+{% endif %}
+<div class="notice">Mẹo: Chọn một ngày, ví dụ <b>Thứ 2</b>, để xem toàn bộ lớp học trong ngày đó. Danh sách được sắp xếp theo giờ bắt đầu; mỗi môn có màu nhận diện riêng.</div>
+{% endblock %}

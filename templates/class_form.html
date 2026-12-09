@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Khai báo lớp học{% endblock %}
+{% block page_title %}{{ 'Sửa lớp học' if classroom else 'Thêm lớp học' }}{% endblock %}
+
+{% block content %}
+<section class="panel form-panel">
+  <form method="post">
+    <div class="form-grid">
+      <label>Mã lớp *
+        <input name="code" maxlength="40" required value="{{ classroom.code if classroom else '' }}">
+      </label>
+      <label>Tên lớp *
+        <input name="name" maxlength="120" required value="{{ classroom.name if classroom else '' }}">
+      </label>
+      <label>Môn học *
+        <select name="subject" id="subject" required>
+          <option value="">-- Chọn môn --</option>
+          {% for x in subjects %}
+            <option value="{{ x.name }}" {% if classroom and classroom.subject==x.name %}selected{% endif %}>{{ x.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Khối *
+        <select name="grade" required>
+          <option value="">-- Chọn khối --</option>
+          {% for x in grades %}
+            <option value="{{ x.name }}" {% if classroom and classroom.grade==x.name %}selected{% endif %}>{{ x.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Giáo viên *
+        <select name="teacher_id" id="teacher" required>
+          <option value="">-- Chọn giáo viên --</option>
+          {% for t in teachers %}
+            <option value="{{ t.id }}" data-subject="{{ t.subject }}" data-status="{{ t.status }}" {% if classroom and classroom.teacher_name==t.full_name %}selected{% endif %}>{{ t.full_name }} ({{ t.subject }})</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Cơ sở
+        <input name="campus" value="{{ classroom.campus if classroom else 'Cơ sở 1' }}">
+      </label>
+      <label>Phòng
+        <input name="room" value="{{ classroom.room if classroom else '' }}">
+      </label>
+      <label>Mức học phí (VNĐ)
+        <input name="default_tuition" value="{{ '{:,.0f}'.format(classroom.default_tuition).replace(',', '.') if classroom and classroom.default_tuition else '' }}" placeholder="VD: 700.000">
+      </label>
+      <label>Trạng thái
+        <select name="status">
+          <option>Đang hoạt động</option>
+          <option {% if classroom and classroom.status=='Tạm ngưng' %}selected{% endif %}>Tạm ngưng</option>
+        </select>
+      </label>
+    </div>
+    <div class="form-actions">
+      <a class="btn secondary" href="{{ url_for('classes') }}">Quay lại</a>
+      <button class="btn primary">✓ Lưu lớp</button>
+    </div>
+  </form>
+</section>
+<script>
+  const subject=document.getElementById('subject'),teacher=document.getElementById('teacher');
+  function filterTeachers(){
+    for(const o of teacher.options){
+      if(!o.value)continue;
+      o.hidden=o.dataset.subject!==subject.value||o.dataset.status!=='Đang dạy';
+    }
+    if(teacher.selectedOptions[0]?.hidden)teacher.value='';
+  }
+  subject.addEventListener('change',filterTeachers);
+  filterTeachers();
+</script>
+{% endblock %}

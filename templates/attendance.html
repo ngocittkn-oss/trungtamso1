@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Điểm danh · Trung tâm số 1{% endblock %}
+{% block page_title %}Điểm danh học sinh{% endblock %}
+{% block content %}
+<style>
+.attendance-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.attendance-head h2{font-size:18px;margin:0 0 5px;color:#123b70}.attendance-head p{margin:0;color:#71839d;font-size:12px}
+.attendance-filter{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(260px,1.5fr) auto auto;gap:12px;align-items:end;padding:16px;background:linear-gradient(135deg,#f5f9ff,#f9fbff);border:1px solid #e3edfa;border-radius:13px;margin-bottom:18px}
+.attendance-field{display:flex;flex-direction:column;gap:7px;min-width:0}.attendance-field label{font-size:11px;font-weight:750;color:#526985}
+.attendance-field input{height:42px;width:100%;min-width:0;border:1px solid #d8e4f2;border-radius:9px;padding:0 12px;background:#fff;color:#18385f;font:inherit;outline:none}
+.attendance-field input:focus{border-color:#3987f6;box-shadow:0 0 0 3px #3987f61c}
+.attendance-summary{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}
+.attendance-chip{border:1px solid #e2ebf6;background:#fff;border-radius:9px;padding:8px 11px;font-size:11px;color:#657b98}
+.attendance-chip b{color:#163d70;font-size:13px;margin-right:4px}
+.attendance-table table{min-width:760px}.attendance-table thead th{font-size:10px}.attendance-table tbody td{padding:12px}
+.attendance-status{min-width:145px;height:36px;border:1px solid #dce6f2;border-radius:8px;padding:0 9px;background:#fff;color:#294666;font-weight:650}
+.attendance-note{min-width:150px;width:100%;height:36px;border:1px solid #e0e8f2;border-radius:8px;padding:0 9px}
+.attendance-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.zalo-hint{font-size:11px;color:#71839d;line-height:1.6;max-width:650px}
+.attendance-empty{padding:35px!important;text-align:center;color:#8293a9}
+@media(max-width:850px){.attendance-filter{grid-template-columns:1fr 1fr}.attendance-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:560px){.attendance-filter{grid-template-columns:1fr}.attendance-actions{align-items:flex-start;flex-direction:column}.attendance-actions .btn{width:100%}}
+</style>
+
+<div class="attendance-head">
+  <div><h2>Danh sách điểm danh</h2><p>Chọn ngày và lớp để ghi nhận tình trạng học tập của học sinh.</p></div>
+  <span class="weekday-pill">📋 ĐIỂM DANH</span>
+</div>
+
+<section class="panel">
+  <form class="attendance-filter" method="get" id="attendanceFilter">
+    <div class="attendance-field">
+      <label for="attendanceDateFilter">Ngày điểm danh</label>
+      <input id="attendanceDateFilter" type="date" name="date" value="{{ selected_date }}">
+    </div>
+    <div class="attendance-field">
+      <label for="classSearch">Lớp học · Chọn hoặc gõ để tìm</label>
+      <input id="classSearch" type="text" list="classOptions" placeholder="Nhập mã lớp hoặc tên lớp..." autocomplete="off"
+             value="{% for c in classrooms %}{% if class_id == c.id %}{{ c.code }} · {{ c.name }}{% endif %}{% endfor %}">
+      <datalist id="classOptions">
+        {% for c in classrooms %}<option value="{{ c.code }} · {{ c.name }}" data-id="{{ c.id }}"></option>{% endfor %}
+      </datalist>
+      <input type="hidden" id="classIdFilter" name="class_id" value="{{ class_id or '' }}">
+    </div>
+    <button class="btn primary" type="submit">🔎 Lọc danh sách</button>
+    <a class="btn secondary" href="{{ url_for('attendance', date=selected_date) }}">Đặt lại</a>
+  </form>
+
+  <div class="attendance-summary">
+    <span class="attendance-chip"><b>{{ students|length }}</b> học sinh trong danh sách</span>
+    <span class="attendance-chip"><b>{{ selected_date }}</b> ngày điểm danh</span>
+    {% if class_id %}<span class="attendance-chip"><b>Đã lọc</b> theo lớp</span>{% endif %}
+  </div>
+
+  <form method="post" action="{{ url_for('attendance_save') }}" id="attendanceSaveForm">
+    <input type="hidden" name="attendance_date" value="{{ selected_date }}">
+    <input type="hidden" name="class_id" value="{{ class_id or '' }}">
+    <div class="table-wrap attendance-table">
+      <table>
+        <thead><tr><th>STT</th><th>MÃ HỌC SINH</th><th>HỌ VÀ TÊN</th><th>LỚP</th><th>TRẠNG THÁI</th><th>GHI CHÚ</th></tr></thead>
+        <tbody>
+        {% for s in students %}
+          {% set a = records.get(s.id) %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td class="code-cell">{{ s.student_code }}</td>
+            <td><b>{{ s.full_name }}</b></td>
+            <td>{{ s.classroom.code if s.classroom else '—' }}</td>
+            <td><select class="attendance-status" name="status_{{ s.id }}">
+              {% for st in ['Có','Vắng','Vắng không phép','Có phép'] %}
+                <option value="{{ st }}" {% if a and a.status == st %}selected{% elif not a and st == 'Có' %}selected{% endif %}>{{ st }}</option>
+              {% endfor %}
+            </select></td>
+            <td><input class="attendance-note" name="note_{{ s.id }}" value="{{ a.note if a else '' }}" placeholder="Ghi chú..."></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="attendance-empty">Không có học sinh đang học trong bộ lọc này.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="attendance-actions">
+      <div class="zalo-hint">Khi lưu, học sinh có trạng thái <b>Vắng</b>, <b>Vắng không phép</b> hoặc <b>Có phép</b> sẽ được đưa vào quy trình gửi thông báo Zalo nếu trung tâm đã cấu hình ZBS Template.</div>
+      <button class="btn primary" type="submit">✓ Lưu điểm danh</button>
+    </div>
+  </form>
+</section>
+<script>
+(() => {
+  const search = document.getElementById('classSearch');
+  const hidden = document.getElementById('classIdFilter');
+  const filter = document.getElementById('attendanceFilter');
+  const options = [...document.querySelectorAll('#classOptions option')];
+  function matchClass() {
+    const value = search.value.trim().toLocaleLowerCase('vi');
+    const found = options.find(o => o.value.trim().toLocaleLowerCase('vi') === value);
+    hidden.value = found ? found.dataset.id : '';
+    return !value || !!found;
+  }
+  search.addEventListener('input', matchClass);
+  search.addEventListener('change', matchClass);
+  filter.addEventListener('submit', event => {
+    if (!matchClass()) {
+      event.preventDefault();
+      search.focus();
+      alert('Vui lòng chọn một lớp có trong danh sách gợi ý, hoặc xóa nội dung để xem tất cả lớp.');
+    }
+  });
+})();
+</script>
+{% endblock %}

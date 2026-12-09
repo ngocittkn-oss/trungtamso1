@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký hoạt động - Trung tâm Số 1{% endblock %}
+{% block page_title %}NHẬT KÝ HOẠT ĐỘNG{% endblock %}
+
+{% block content %}
+<div class="card" style="padding:16px 18px;margin-bottom:16px;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;">
+  <form method="get" style="display:grid;grid-template-columns:repeat(6,minmax(135px,1fr));gap:12px;align-items:end;">
+    <div>
+      <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">Tài khoản</label>
+      <select name="username" class="form-control">
+        <option value="">-- Tất cả --</option>
+        {% for u in usernames %}
+        <option value="{{ u }}" {% if username == u %}selected{% endif %}>{{ u }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">Phân hệ</label>
+      <select name="module" class="form-control">
+        <option value="">-- Tất cả --</option>
+        {% for m in modules %}
+        <option value="{{ m }}" {% if module == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">Hành động</label>
+      <select name="action" class="form-control">
+        <option value="">-- Tất cả --</option>
+        {% for a in actions %}
+        <option value="{{ a }}" {% if action == a %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">Từ ngày</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control">
+    </div>
+    <div>
+      <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">Đến ngày</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control">
+    </div>
+    <div>
+      <label style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:4px;">Từ khóa</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Tài khoản, đối tượng, IP..." class="form-control">
+    </div>
+    <div style="grid-column:1 / -1;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;">
+      <button type="submit" class="btn btn-primary" style="white-space:nowrap;">Lọc dữ liệu</button>
+      <a href="{{ url_for('activity_logs') }}" class="btn btn-secondary" style="white-space:nowrap;">Đặt lại</a>
+    </div>
+  </form>
+</div>
+<div class="card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+  <div class="table-wrap" style="overflow-x:auto;">
+    <table class="table" style="width:100%;border-collapse:collapse;font-size:13.5px;">
+      <thead>
+        <tr>
+          <th class="col-stt">STT</th>
+          <th>Thời gian</th>
+          <th>Tài khoản</th>
+          <th>Phân hệ</th>
+          <th>Hành động</th>
+          <th>Đối tượng</th>
+          <th>Chi tiết</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in logs %}
+        <tr>
+          <td class="col-stt" style="text-align:center;font-weight:700;">{{ loop.index }}</td>
+          <td style="white-space:nowrap;">{{ item.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+          <td>
+            <b>{{ item.display_name }}</b>
+            <div style="font-size:12px;color:#64748b;">@{{ item.username }}{% if item.role %} · {{ item.role }}{% endif %}</div>
+          </td>
+          <td style="white-space:nowrap;">{{ item.module }}</td>
+          <td style="white-space:nowrap;"><b>{{ item.action }}</b></td>
+          <td><b>{{ item.target }}</b></td>
+          <td>{{ item.detail }}</td>
+          <td style="white-space:nowrap;color:#64748b;">{{ item.ip_address }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="padding:24px;text-align:center;color:#64748b;">Chưa có bản ghi nhật ký hoạt động nào.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

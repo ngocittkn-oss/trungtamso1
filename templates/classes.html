@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Danh sách lớp học{% endblock %}
+{% block page_title %}Danh sách lớp học{% endblock %}
+
+{% block content %}
+<section class="classes-page">
+  <div class="classes-heading">
+    <div class="classes-heading-copy">
+      <span class="classes-kicker">QUẢN LÝ ĐÀO TẠO</span>
+      <h2>Danh sách lớp học</h2>
+      <p>Theo dõi lớp, giáo viên phụ trách và sĩ số học viên.</p>
+    </div>
+    <a class="btn primary classes-add-btn" href="{{ url_for('class_form') }}">
+      <span aria-hidden="true">＋</span> Thêm lớp học
+    </a>
+  </div>
+
+  <div class="classes-toolbar">
+    <div class="classes-toolbar-note">
+      <span class="classes-toolbar-icon" aria-hidden="true">▤</span>
+      <span><strong>{{ classrooms|length }} lớp học</strong><small>Trong danh sách hiện tại</small></span>
+    </div>
+    <div class="classes-toolbar-actions">
+      <a class="btn secondary classes-tool-btn" href="{{ url_for('excel_export', kind='classes') }}">
+        <span aria-hidden="true">↓</span> Xuất Excel
+      </a>
+      {% if current_user.role == 'admin' %}
+      <form method="post" enctype="multipart/form-data" action="{{ url_for('excel_import', kind='classes') }}" class="classes-import-form">
+        <label class="btn secondary classes-tool-btn" for="classesExcelFile">
+          <span aria-hidden="true">↑</span> Nhập Excel
+        </label>
+        <input id="classesExcelFile" type="file" name="file" accept=".xlsx" required
+               class="classes-file-input" onchange="this.form.submit()">
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <section class="panel classes-panel" aria-label="Bộ lọc và danh sách lớp học">
+    <div class="classes-filter-heading">
+      <div>
+        <h3>Lọc danh sách</h3>
+        <p>Chọn một hoặc nhiều tiêu chí để tìm lớp nhanh hơn.</p>
+      </div>
+      <span class="classes-filter-symbol" aria-hidden="true">⌕</span>
+    </div>
+
+    <form class="classes-filters" method="get">
+      <label class="classes-filter-field">
+        <span>Môn học</span>
+        <select name="subject">
+          <option value="">Tất cả môn</option>
+          {% for x in subjects %}
+          <option value="{{ x.name }}" {% if selected_subject==x.name %}selected{% endif %}>{{ x.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="classes-filter-field">
+        <span>Khối</span>
+        <select name="grade">
+          <option value="">Tất cả khối</option>
+          {% for x in grades %}
+          <option value="{{ x.name }}" {% if selected_grade==x.name %}selected{% endif %}>{{ x.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="classes-filter-field">
+        <span>Giáo viên</span>
+        <select name="teacher">
+          <option value="">Tất cả giáo viên</option>
+          {% for x in teachers %}
+          <option value="{{ x.full_name }}" {% if selected_teacher==x.full_name %}selected{% endif %}>{{ x.full_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="classes-filter-actions">
+        <button class="btn primary" type="submit">Lọc kết quả</button>
+        <a class="btn secondary" href="{{ url_for('classes') }}">Đặt lại</a>
+      </div>
+    </form>
+
+    <div class="classes-table-heading">
+      <div>
+        <h3>Các lớp đang quản lý</h3>
+        <p>Thông tin được sắp xếp theo mã lớp.</p>
+      </div>
+      <span class="classes-result-count">{{ classrooms|length }} kết quả</span>
+    </div>
+
+    <div class="table-wrap classes-table-wrap">
+      <table class="classes-table">
+        <thead>
+          <tr>
+            <th class="classes-col-index">STT</th>
+            <th>Mã lớp</th>
+            <th>Tên lớp</th>
+            <th>Giáo viên phụ trách</th>
+            <th>Môn</th>
+            <th>Khối</th>
+            <th class="classes-col-center">Sĩ số</th>
+            <th>Trạng thái</th>
+            <th class="classes-col-actions">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in classrooms %}
+          <tr>
+            <td class="classes-index">{{ loop.index }}</td>
+            <td><span class="classes-code">{{ c.code }}</span></td>
+            <td><strong class="classes-name">{{ c.name }}</strong></td>
+            <td class="classes-teacher">{{ c.teacher_name }}</td>
+            <td>{{ c.subject }}</td>
+            <td>{{ c.grade }}</td>
+            <td class="classes-col-center"><span class="classes-size">{{ c.students|selectattr('status','equalto','Đang học')|list|length }}</span></td>
+            <td>
+              {% if c.status == 'Đang hoạt động' %}
+              <span class="classes-status is-active"><i></i>{{ c.status }}</span>
+              {% else %}
+              <span class="classes-status is-other"><i></i>{{ c.status }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="classes-row-actions">
+                <a class="btn secondary tiny" href="{{ url_for('class_form',class_id=c.id) }}">Sửa</a>
+                <form method="post" action="{{ url_for('class_delete',class_id=c.id) }}"
+                      onsubmit="return confirm('Xóa lớp này?')">
+                  <button class="btn danger tiny" type="submit">Xóa</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="9">
+              <div class="classes-empty">
+                <span aria-hidden="true">⌕</span>
+                <strong>Chưa tìm thấy lớp học phù hợp</strong>
+                <p>Hãy thay đổi tiêu chí lọc hoặc đặt lại bộ lọc.</p>
+                <a class="btn secondary" href="{{ url_for('classes') }}">Xóa bộ lọc</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="classes-table-foot">Mẹo: dùng bộ lọc phía trên để thu hẹp danh sách theo môn học, khối hoặc giáo viên.</p>
+  </section>
+</section>
+{% endblock %}

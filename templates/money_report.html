@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+{% block title %}Báo cáo tiền &amp; tồn cuối tháng · EDU CENTER{% endblock %}
+{% block page_title %}BÁO CÁO TIỀN &amp; TỒN CUỐI THÁNG{% endblock %}
+
+{% block content %}
+<style>
+  .mr-panel {
+    padding: 20px 22px;
+    border-radius: 14px;
+  }
+  .mr-filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+  .mr-filter-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .mr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .mr-field span {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #475569;
+    text-transform: uppercase;
+  }
+  .mr-field input,
+  .mr-field select {
+    width: 100%;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .mr-actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 4px;
+  }
+  .mr-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mr-checkbox input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #2563eb;
+    cursor: pointer;
+  }
+  .mr-btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .mr-btn-group .btn {
+    height: 38px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 750;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  .mr-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .mr-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  }
+  .mr-card small {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #64748b;
+    margin-bottom: 6px;
+  }
+  .mr-card strong {
+    font-size: 21px;
+    font-weight: 900;
+    color: #0f172a;
+    line-height: 1.2;
+  }
+  .mr-card.is-paid {
+    border-left-color: #16a34a;
+  }
+  .mr-card.is-paid strong {
+    color: #15803d;
+  }
+  .mr-card.is-unpaid {
+    border-left-color: #dc2626;
+  }
+  .mr-card.is-unpaid strong {
+    color: #b91c1c;
+  }
+
+  .mr-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .mr-table tbody td {
+    padding: 12px 10px;
+    font-size: 13.5px;
+    vertical-align: middle;
+  }
+  .mr-class-code {
+    font-size: 13.5px;
+    font-weight: 850;
+    color: #0f172a;
+  }
+  .mr-class-sub {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .mr-tier-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .mr-tier-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 12.5px;
+    font-weight: 700;
+    width: fit-content;
+  }
+  .mr-tier-subtotal {
+    color: #2563eb;
+    font-weight: 800;
+  }
+  .mr-money-paid {
+    font-size: 14px;
+    font-weight: 850;
+    color: #15803d;
+  }
+  .mr-money-unpaid {
+    font-size: 13.5px;
+    font-weight: 750;
+    color: #334155;
+  }
+  .mr-unpaid-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 12px;
+    background: #fee2e2;
+    color: #b91c1c;
+    white-space: nowrap;
+  }
+  .mr-zero-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 750;
+    font-size: 12px;
+    background: #dcfce7;
+    color: #15803d;
+    white-space: nowrap;
+  }
+
+  body.theme-dark .mr-filter-form {
+    background: #132036;
+    border-color: #26364d;
+  }
+  body.theme-dark .mr-field span {
+    color: #94a3b8;
+  }
+  body.theme-dark .mr-field input,
+  body.theme-dark .mr-field select,
+  body.theme-dark .mr-checkbox {
+    background: #0d1728;
+    color: #e2e8f0;
+    border-color: #334155;
+  }
+  body.theme-dark .mr-card {
+    background: #111c2e;
+    border-color: #26364d;
+  }
+  body.theme-dark .mr-card strong,
+  body.theme-dark .mr-class-code,
+  body.theme-dark .mr-money-unpaid {
+    color: #f8fafc;
+  }
+  body.theme-dark .mr-tier-item {
+    background: #1e3a5f;
+    border-color: #3b82f6;
+    color: #dbeafe;
+  }
+  body.theme-dark .mr-tier-subtotal {
+    color: #93c5fd;
+  }
+
+  @media (max-width: 1100px) {
+    .mr-filter-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .mr-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 680px) {
+    .mr-filter-row,
+    .mr-summary-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<section class="panel mr-panel">
+  <form class="mr-filter-form" method="get">
+    <div class="mr-filter-row">
+      <label class="mr-field">
+        <span>KỲ BÁO CÁO</span>
+        <input type="month" name="month" value="{{ month }}">
+      </label>
+      <label class="mr-field">
+        <span>KHỐI</span>
+        <select name="grade">
+          <option value="">Tất cả khối</option>
+          {% for x in grades %}
+            <option value="{{ x }}" {% if grade==x %}selected{% endif %}>{{ x }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="mr-field">
+        <span>MÔN HỌC</span>
+        <select name="subject">
+          <option value="">Tất cả môn</option>
+          {% for x in subjects %}
+            <option value="{{ x }}" {% if subject==x %}selected{% endif %}>{{ x }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="mr-field">
+        <span>GIÁO VIÊN</span>
+        <select name="teacher">
+          <option value="">Tất cả giáo viên</option>
+          {% for x in teachers %}
+            <option value="{{ x }}" {% if teacher==x %}selected{% endif %}>{{ x }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="mr-field">
+        <span>MÃ / TÊN LỚP</span>
+        <input name="class_q" list="mr-class-list" value="{{ class_q }}" placeholder="Nhập mã hoặc tên lớp..." autocomplete="off">
+        <datalist id="mr-class-list">
+          {% for c in classrooms %}
+            <option value="{{ c.code }}">{{ c.name }}</option>
+          {% endfor %}
+        </datalist>
+      </label>
+    </div>
+
+    <div class="mr-actions-bar">
+      <label class="mr-checkbox">
+        <input type="checkbox" name="only_unpaid" value="1" {% if only_unpaid %}checked{% endif %}>
+        <span>Chỉ hiện lớp còn HS chưa đóng</span>
+      </label>
+
+      <div class="mr-btn-group">
+        <button class="btn primary" type="submit">Xem báo cáo</button>
+        <a class="btn secondary" href="{{ url_for('money_report') }}">Đặt lại</a>
+        <button class="btn secondary" type="button" id="exportMoneyCsvBtn">↓ Xuất CSV cuối tháng</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="mr-summary-grid">
+    <div class="mr-card is-paid">
+      <small>ĐÃ ĐÓNG (KỲ {{ month[5:7] }}/{{ month[:4] }})</small>
+      <strong>{{ totals.paid_students }} / {{ totals.total_students }} HS</strong>
+    </div>
+    <div class="mr-card is-paid">
+      <small>TỔNG TIỀN ĐÃ THU</small>
+      <strong>{{ '{:,.0f}đ'.format(totals.paid_amount).replace(',', '.') }}</strong>
+    </div>
+    <div class="mr-card is-unpaid">
+      <small>CÒN LẠI CHƯA ĐÓNG</small>
+      <strong>{{ totals.unpaid_students }} HS</strong>
+    </div>
+    <div class="mr-card is-unpaid">
+      <small>TIỀN CHƯA THU DỰ KIẾN</small>
+      <strong>{{ '{:,.0f}đ'.format(totals.unpaid_amount).replace(',', '.') }}</strong>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="mr-table" id="moneySummaryTable">
+      <thead>
+        <tr>
+          <th>STT</th>
+          <th>LỚP HỌC</th>
+          <th>GIÁO VIÊN</th>
+          <th>CƠ CẤU MỨC ĐÃ THU (SỐ HS × MỨC)</th>
+          <th>HS ĐÃ ĐÓNG</th>
+          <th>ĐÃ THU (VNĐ)</th>
+          <th>HS CHƯA ĐÓNG</th>
+          <th>CHƯA THU (VNĐ)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in class_rows %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>
+              <span class="mr-class-code">{{ r.classroom.code }}</span>
+              {% if r.classroom.name %}<span class="mr-class-sub">{{ r.classroom.name }}</span>{% endif %}
+            </td>
+            <td>{{ r.classroom.teacher_name or '—' }}</td>
+            <td>
+              {% if r.tiers %}
+                <div class="mr-tier-list">
+                  {% for t in r.tiers %}
+                    <span class="mr-tier-item">
+                      {{ t.count }} bạn × {{ '{:,.0f}đ'.format(t.amount).replace(',', '.') }}
+                      <span class="mr-tier-subtotal">({{ '{:,.0f}đ'.format(t.subtotal).replace(',', '.') }})</span>
+                    </span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <span class="muted">Chưa có khoản thu</span>
+              {% endif %}
+            </td>
+            <td><strong>{{ r.paid_count }}</strong> / {{ r.total_count }}</td>
+            <td><span class="mr-money-paid">{{ '{:,.0f}đ'.format(r.paid_amount).replace(',', '.') }}</span></td>
+            <td>
+              {% if r.unpaid_count > 0 %}
+                <span class="mr-unpaid-badge">{{ r.unpaid_count }} bạn</span>
+              {% else %}
+                <span class="mr-zero-badge">0 bạn</span>
+              {% endif %}
+            </td>
+            <td><span class="mr-money-unpaid">{{ '{:,.0f}đ'.format(r.unpaid_amount).replace(',', '.') }}</span></td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="empty">Không có dữ liệu lớp phù hợp với bộ lọc.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+(function(){
+  const btn = document.getElementById("exportMoneyCsvBtn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    const tbl = document.getElementById("moneySummaryTable");
+    if (!tbl) return;
+    const lines = ["TONG HOP CO CAU TIEN VA TON CUOI THANG ({{ month }})"];
+    tbl.querySelectorAll("tr").forEach(tr => {
+      const cols = Array.from(tr.querySelectorAll("th, td")).map(cell => {
+        const txt = cell.innerText.replace(/\s+/g, " ").trim().replace(/"/g, '""');
+        return `"${txt}"`;
+      });
+      if (cols.length) lines.push(cols.join(","));
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "bao-cao-tien-cuoi-thang-{{ month }}.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+})();
+</script>
+{% endblock %}
